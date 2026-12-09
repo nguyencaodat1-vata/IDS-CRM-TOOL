@@ -1,0 +1,48 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "gh-pages-deploy"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Fetch existing gh-pages static runtime assets
+        run: git fetch origin gh-pages:refs/remotes/origin/gh-pages
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck TypeScript
+        run: npx tsc --noEmit
+
+      - name: Run automated tests & build GitHub Pages bundle
+        run: npm test
+
+      - name: Publish dist-pages to gh-pages branch
+        run: |
+          export GIT_INDEX_FILE=/tmp/gh-pages.index
+          rm -f "$GIT_INDEX_FILE"
+          git --work-tree=dist-pages add -A
+          TREE=$(git write-tree)
+          COMMIT=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$TREE" -p refs/remotes/origin/gh-pages -m "Tự động đồng bộ GitHub Pages từ nhánh main (${GITHUB_SHA::7})")
+          git push origin "$COMMIT:refs/heads/gh-pages"
