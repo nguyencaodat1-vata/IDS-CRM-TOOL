@@ -1,15 +1,10 @@
 import {z} from 'zod';
 import {AccessError, type Session} from './roles';
 import type {ActorGrant} from './proposal-workflow';
+import {customerCode,textId,isoDay,revision,debtSnapshot} from './commerce-fields';
+import {debtsImport} from './debt-import';
 
-const customerCode = z.string().trim().regex(/^\d{10}$/);
-const textId = z.string().trim().min(1).max(100);
-const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
-  const d = new Date(value+'T00:00:00Z');
-  return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10) === value;
-});
 const name = z.string().trim().min(1).max(240);
-const revision = z.number().int().nonnegative();
 const purchaseSchema = z.object({
   code:customerCode, invoice:textId, line:z.number().int().positive().max(10000000),
   date:isoDay, sku:textId, product:name, liters:z.number().positive().max(1e9)
@@ -17,8 +12,7 @@ const purchaseSchema = z.object({
 });
 const reasonSchema = z.object({id:z.string().regex(/^[\w-]{1,64}$/).optional(),version:revision,
   label:z.string().trim().min(1).max(160),active:z.boolean()});
-const debtSchema = z.object({code:customerCode,invoice:textId,dueDate:isoDay,outstanding:z.number().int().nonnegative().safe(),
-  note:z.string().trim().max(3000),version:revision});
+const debtSchema = debtSnapshot.extend({version:revision});
 export const buyStatusSchema = z.enum(['Đã mua','Chưa mua']);
 type Purchase = z.infer<typeof purchaseSchema>;
 type AccountDebt = Omit<z.infer<typeof debtSchema>,'version'>;
@@ -42,31 +36,31 @@ function sumVnd(amounts:number[]) {
   return total<=BigInt(Number.MAX_SAFE_INTEGER)?Number(total):total.toString();
 }
 
-function presetReasons(base:unknown[][]) {
+function suggestedReasons(base:unknown[][],managed:Reason[]) {
   // Only recognize short category labels known to be non-personal. Free-form customer
   // feedback is never copied into a directory shared by all sales representatives.
   const categories = new Set(['Còn tồn kho','Công nợ','Mua hàng đối thủ','Garage vắng khách','Chờ chương trình']);
+  const managedLabels = new Set(managed.map(item=>normalizeLabel(item.label)));
   const labels = new Set<string>();
-  for (const row of base) if (row[10]==='Chưa mua' && typeof row[11]==='string' && categories.has(row[11])) labels.add(row[11]);
-  return labels.size ? [...labels].sort() : ['Khác'];
+  for (const row of base) {
+    const label=row[11];
+    if (row[10]==='Chưa mua' && typeof label==='string' && categories.has(label) && !managedLabels.has(normalizeLabel(label))) labels.add(label);
+  }
+  return [...labels].sort((a,b)=>a.localeCompare(b,'vi'));
 }
 
-async function reasons(db:D1Database,base:unknown[][]):Promise<Reason[]> {
-  const read = () => db.prepare("SELECT id,data,version FROM crm_records WHERE kind='commerce_reason' ORDER BY id").all<DbRow>();
-  let result = await read();
-  if (!result.results.length) {
-    await db.batch(presetReasons(base).map((label,i)=>db.prepare(
-      "INSERT OR IGNORE INTO crm_records(kind,id,data,version) VALUES ('commerce_reason',?,?,1)"
-    ).bind('starter-'+(i+1),JSON.stringify({label,key:normalizeLabel(label),active:true}))));
-    result = await read();
-  }
+// In v7 only the automatic seeder generated a starter-* id. Editing that
+// entry through the admin screen always incremented the version.
+const managedReasonSql = "(version>1 OR substr(id,1,8)<>'starter-')";
+async function reasons(db:D1Database):Promise<Reason[]> {
+  const result=await db.prepare("SELECT id,data,version FROM crm_records WHERE kind='commerce_reason' AND "+managedReasonSql).all<DbRow>();
   return result.results.map(r=>{
     const d=JSON.parse(r.data);
     return {id:r.id,label:d.label,active:d.active,version:r.version};
   }).sort((a,b)=>a.label.localeCompare(b.label,'vi'));
 }
 
-export async function careOutcome(db:D1Database,base:unknown[][],data:Record<string,any>,old:Record<string,any>|null) {
+export async function careOutcome(db:D1Database,data:Record<string,any>,old:Record<string,any>|null) {
   // Older clients did not collect an outcome. Editing their other fields
   // must not drop a historical snapshot or force staff to recreate one.
   if (!data.buyStatus) {
@@ -84,8 +78,8 @@ export async function careOutcome(db:D1Database,base:unknown[][],data:Record<str
     data.reasonLabel=old.reasonLabel;
     return null;
   }
-  const item=(await reasons(db,base)).find(r=>r.id===data.reasonId && r.active);
-  if (!item) return fail(409,'Lý do chưa mua đã thay đổi hoặc ngừng sử dụng. Hãy tải lại danh sách.');
+  const item=(await reasons(db)).find(r=>r.id===data.reasonId && r.active);
+  if (!item) return fail(409,'Lý do này không có trong danh mục đang sử dụng của Sale Admin. Hãy tải lại danh sách và chọn lại.');
   data.reasonLabel=item.label;
   return {sql:"EXISTS (SELECT 1 FROM crm_records WHERE kind='commerce_reason' AND id=? AND version=? AND json_extract(data,'$.active')=1)",
     args:[item.id,String(item.version)]};
@@ -93,17 +87,22 @@ export async function careOutcome(db:D1Database,base:unknown[][],data:Record<str
 
 async function saveReason(ctx:CommerceContext,req:Request) {
   const input=reasonSchema.parse(await req.json());
-  await reasons(ctx.db,ctx.base);
-  const id=input.id || crypto.randomUUID();
   if (!!input.id !== (input.version>0)) fail(400,'Phiên bản lý do không hợp lệ.');
   const key=normalizeLabel(input.label);
+  // Adopt an untouched starter using its original ID, so historical care
+  // records retain their link when an administrator chooses the same label.
+  const starter=input.id ? null : await ctx.db.prepare(
+    "SELECT id,version FROM crm_records WHERE kind='commerce_reason' AND NOT "+managedReasonSql+" AND json_extract(data,'$.key')=? ORDER BY id LIMIT 1"
+  ).bind(key).first<{id:string,version:number}>();
+  const id=input.id || starter?.id || crypto.randomUUID();
+  const version=starter?.version ?? input.version;
   const data=JSON.stringify({label:input.label,key,active:input.active});
-  const guard=ctx.grant.sql+" AND NOT EXISTS (SELECT 1 FROM crm_records WHERE kind='commerce_reason' AND id<>? AND json_extract(data,'$.key')=?)";
-  const result=input.version
-    ? await ctx.db.prepare("UPDATE crm_records SET data=?,version=version+1 WHERE kind='commerce_reason' AND id=? AND version=? AND "+guard).bind(data,id,input.version,...ctx.grant.args,id,key).run()
+  const guard=ctx.grant.sql+" AND NOT EXISTS (SELECT 1 FROM crm_records WHERE kind='commerce_reason' AND "+managedReasonSql+" AND id<>? AND json_extract(data,'$.key')=?)";
+  const result=version
+    ? await ctx.db.prepare("UPDATE crm_records SET data=?,version=version+1 WHERE kind='commerce_reason' AND id=? AND version=? AND "+guard).bind(data,id,version,...ctx.grant.args,id,key).run()
     : await ctx.db.prepare("INSERT INTO crm_records(kind,id,data,version) SELECT 'commerce_reason',?,?,1 WHERE "+guard).bind(id,data,...ctx.grant.args,id,key).run();
   if (!result.meta.changes) fail(409,'Lý do bị trùng tên hoặc vừa được cập nhật. Vui lòng tải lại.');
-  return {reason:{id,label:input.label,active:input.active,version:input.version+1}};
+  return {reason:{id,label:input.label,active:input.active,version:version+1}};
 }
 
 function aging(d:AccountDebt,version:number,today:string) {
@@ -273,8 +272,10 @@ export async function commerceRequest(ctx:CommerceContext,req:Request,url:URL,pa
   const response=(v:unknown,status=200)=>Response.json(v,{status,headers:{'cache-control':'private, no-store'}});
   const route=path.slice('/api/commerce/'.length);
   if (req.method==='GET' && route==='reasons') {
-    const list=await reasons(ctx.db,ctx.base);
-    return response({reasons:manager?list:list.filter(r=>r.active)});
+    const list=await reasons(ctx.db);
+    return response(manager
+      ? {reasons:list,suggestions:suggestedReasons(ctx.base,list)}
+      : {reasons:list.filter(r=>r.active)});
   }
   if (req.method==='GET' && /^customer\/\d{10}$/.test(route)) return response(await customerCommerce(ctx,route.slice(9),url));
   if (!manager) fail(403,'Chỉ Sale Admin và Admin Root được quản lý dữ liệu mua hàng, công nợ và lý do chưa mua.');
@@ -287,6 +288,10 @@ export async function commerceRequest(ctx:CommerceContext,req:Request,url:URL,pa
     if (req.headers.get('origin')!==url.origin) fail(403,'Phiên gửi dữ liệu không hợp lệ.');
     if (route==='reasons') return response(await saveReason(ctx,req));
     if (route==='debts') return response(await saveDebt(ctx,req));
+    if (route==='debts/preview'||route==='debts/import') {
+      const commit=route==='debts/import',result=await debtsImport(ctx,req,commit);
+      return response(result,!result.ok&&commit?409:200);
+    }
     if (route==='purchases/preview'||route==='purchases/import') {
       const commit=route==='purchases/import',r=await purchasesImport(ctx,req,commit);
       return response(r,!r.ok&&commit?409:200);

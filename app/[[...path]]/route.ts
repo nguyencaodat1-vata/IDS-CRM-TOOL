@@ -3,7 +3,7 @@ import { z } from 'zod';
 import {buyStatusSchema,careOutcome,commerceRequest} from '../commerce';
 import commerceAdmin from '../../ui/commerce-admin.js?raw';
 import commerceExcel from '../../ui/commerce-excel.js?raw';
-import commerceTemplates from '../../ui/commerce-templates.js?raw';
+import {purchaseTemplate, debtTemplate} from '../../ui/commerce-templates';
 import commerceReport from '../../ui/commerce-report.js?raw';
 import template from '../../ui/index.html?raw';
 import ui from '../../ui/operations.js?raw';
@@ -18,7 +18,7 @@ import { AccessError, listAccounts, resolveSession, saleState, saveAccount, ensu
 const withPhotoTools=(markup:string)=>markup.replace('/* IDS_PROPOSAL_PHOTOS */',()=>proposalPhotos);
 const saleWorkspace=withPhotoTools(salePage);
 const commerceTemplate = template.replace('/* IDS_COMMERCE_ADMIN */',()=>commerceAdmin)
- .replace('/* IDS_EXCEL */',()=>commerceTemplates+'\n'+commerceExcel)
+ .replace('/* IDS_EXCEL */',()=>commerceExcel)
  .replace('/* IDS_COMMERCE_REPORT */',()=>commerceReport);
 const page=withPhotoTools(commerceTemplate).replace('__IDS_SEED__',()=>JSON.stringify(seed).replaceAll('<','\\u003c')).replace('/* IDS_OPERATIONS */',()=>ui).replace('/* IDS_CSS */',()=>css);
 function html(content: string, status = 200) {
@@ -83,6 +83,18 @@ async function handle(req:Request){
  const trustedOrigin=env.IDS_TRUSTED_ORIGIN?.trim().replace(/\/$/, '');
  if(!localDevelopment && (url.protocol!=='https:' || url.origin!==trustedOrigin)){
   fail(403,'Ứng dụng chưa cấu hình cổng đăng nhập cho địa chỉ này.');
+ }
+ if(req.method==='GET' && (path==='/templates/mua-hang.xlsx'||path==='/templates/cong-no.xlsx')){
+  const purchase=path==='/templates/mua-hang.xlsx';
+  const bytes=Uint8Array.from(atob(purchase?purchaseTemplate:debtTemplate),c=>c.charCodeAt(0));
+  const filename=purchase?'IDS_Mau_lich_su_mua_hang.xlsx':'IDS_Mau_cong_no.xlsx';
+  return new Response(bytes,{headers:{
+   'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+   'Content-Disposition':'attachment; filename="'+filename+'"',
+   'Content-Length':String(bytes.byteLength),
+   'Cache-Control':'private, no-cache',
+   'X-Content-Type-Options':'nosniff'
+  }});
  }
  const ownerEmail=(env.IDS_ADMIN_EMAIL || '').trim().toLowerCase();
  if(['/', '/login', '/api/session', '/api/usernames', '/api/activate'].includes(path)) await ensureUsernames(db(),seed.sales);
@@ -239,7 +251,7 @@ async function handle(req:Request){
   else data.created=audit(session);
  }
  if(files.length && kind!=='proposal' && !(kind==='care' && !old && data.type==='Ghé thăm' && files.length===1))fail(400,'Ảnh chưa gắn đúng loại hồ sơ.');
- const outcomeGuard=kind==='care'?await careOutcome(db(),seed.directory,data,old):null;
+ const outcomeGuard=kind==='care'?await careOutcome(db(),data,old):null;
  const uploaded:string[]=[];
  try {
   if(kind==='proposal')data.photos=await appendProposalPhotos(env.BUCKET!,id,old||{},files,session,uploaded);
@@ -278,3 +290,8 @@ async function endpoint(req:Request){
 }
 export const GET=endpoint;
 export const POST=endpoint;
+async function headResponse(req:Request) {
+ const res=await endpoint(new Request(req.url,{method:'GET',headers:req.headers}));
+ return new Response(null,{status:res.status,headers:res.headers});
+}
+export const HEAD=headResponse;

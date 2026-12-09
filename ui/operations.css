@@ -673,6 +673,13 @@ dialog form { margin: 0; min-width: 0; padding: 0 1.4rem; }
 
 .cm-panel { min-width: 0; }
 .cm-panel h2 { margin: 0; }
+.cm-template {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: .45rem .8rem; border: 1px solid #a9beb4; border-radius: 8px;
+  background: #fff; color: var(--teal); font-weight: 600; text-decoration: underline; text-underline-offset: .16em;
+}
+.cm-suggestions { margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.cm-suggestions h3 { margin: 0; }
 .cm-controls { display: flex; align-items: end; gap: .7rem; flex-wrap: wrap; margin: 1rem 0; }
 .cm-controls label { display: grid; gap: .22rem; min-width: 0; font-size: .92rem; color: var(--ink); font-weight: 600; }
 .cm-controls input, .cm-controls select { width: 100%; max-width: 18rem; }

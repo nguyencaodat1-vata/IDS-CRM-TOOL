@@ -5,15 +5,19 @@ window.IDSCommerceExcel = (() => {
   const maxReadBytes = 40 * 1024 * 1024;
   const fields = {
     code: ['Mã khách hàng', 'Mã khách', 'Mã KH', 'code'],
-    invoice: ['Số hóa đơn', 'Mã hóa đơn', 'Số HĐ', 'invoice'],
+    invoice: ['Số hóa đơn', 'Mã hóa đơn', 'Số HĐ', 'Số chứng từ', 'invoice'],
     line: ['Dòng hóa đơn', 'Số dòng hóa đơn', 'STT dòng', 'line'],
     date: ['Ngày mua', 'Ngày hóa đơn', 'Ngày mua hàng', 'date'],
     sku: ['Mã sản phẩm', 'SKU', 'Mã hàng'],
     product: ['Tên sản phẩm', 'Tên hàng', 'Sản phẩm', 'product'],
-    liters: ['Số lít', 'Sản lượng lít', 'Thể tích lít', 'liters']
+    liters: ['Số lít', 'Sản lượng lít', 'Thể tích lít', 'liters'],
+    dueDate: ['Hạn thanh toán', 'Ngày đến hạn', 'Hạn thanh toán hóa đơn', 'dueDate'],
+    outstanding: ['Số tiền còn nợ', 'Số tiền còn nợ (VND)', 'Số tiền còn nợ (đ)', 'Số dư công nợ', 'Dư nợ', 'Còn phải thu', 'outstanding'],
+    note: ['Ghi chú', 'Ghi chú công nợ', 'Diễn giải', 'note']
   };
   const specifications = {
-    purchases: {sheet:'Mua hàng', keys:['code','invoice','line','date','sku','product','liters'], file:'IDS_Mau_lich_su_mua_hang.xlsx'}
+    purchases: {sheet:'Mua hàng', keys:['code','invoice','line','date','sku','product','liters']},
+    debts: {sheet:'Công nợ', keys:['code','invoice','dueDate','outstanding','note']}
   };
   const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
   const byTag = (parent,name) => Array.from(parent.getElementsByTagNameNS('*',name));
@@ -147,15 +151,26 @@ window.IDSCommerceExcel = (() => {
     }
     const number=Number(raw);
     if (!Number.isFinite(number)||number<0)fail('giá trị số không hợp lệ');
+    if(key==='outstanding') {
+      const parts=raw.match(/^\+?(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i);
+      if(!parts || !Number.isSafeInteger(number))fail('nhập số nguyên VND từ 0 đến 9.007.199.254.740.991');
+      // A tiny fraction on a large amount may disappear when converted to Number.
+      const digits=parts[1]+(parts[2]||'');
+      const integerDigits=Math.max(0,parts[1].length+Number(parts[3]||0));
+      if(/[1-9]/.test(digits.slice(integerDigits)))fail('số tiền VND phải là số nguyên');
+    }
     if(key==='line'&&(!Number.isSafeInteger(number)||number<1||number>10000000))fail('số dòng hóa đơn phải là số nguyên từ 1 đến 10 triệu');
     if(key==='liters'&&(number<=0||number>1e9||Number(number.toFixed(6))!==number))fail('số lít phải lớn hơn 0, tối đa 1 tỷ lít và 6 chữ số thập phân');
     return number;
   }
   function typed(key,cell,formats,epoch1904) {
     if(cell?.issue) fail(cell.issue);
-    if(!cell || cell.value==='')fail('chưa điền');
-    if(key==='date')return dateValue(cell,epoch1904);
-    if(['liters','line'].includes(key))return quantity(cell,key);
+    if(!cell || cell.value==='') {
+      if(key==='note')return '';
+      fail('chưa điền');
+    }
+    if(key==='date'||key==='dueDate')return dateValue(cell,epoch1904);
+    if(['liters','line','outstanding'].includes(key))return quantity(cell,key);
     if(cell.numeric && ['invoice','sku','code'].includes(key)){
       const n=Number(cell.value);
       if(!Number.isSafeInteger(n)||n<0||String(n).length>15)fail('hãy định dạng ô là Văn bản và nhập lại mã chính xác');
@@ -190,7 +205,7 @@ window.IDSCommerceExcel = (() => {
         mapping.set(key,col);
       }
     }
-    return keys.every(k=>mapping.has(k))?mapping:null;
+    return keys.every(k=>k==='note'||mapping.has(k))?mapping:null;
   }
   async function readFile(file,spec) {
     if(!file || !/\.xlsx$/i.test(file.name||''))fail('Chọn tệp Excel có đuôi .xlsx.');
@@ -247,13 +262,8 @@ window.IDSCommerceExcel = (() => {
       throw error;
     }
   }
-  function downloadTemplate(kind) {
-    const spec=specifications[kind], encoded=window.IDSCommerceTemplates?.[kind];
-    if(!spec||!encoded)fail('Chưa tải được tệp mẫu. Hãy tải lại trang.');
-    const data=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
-    const url=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    const link=document.createElement('a');link.href=url;link.download=spec.file;document.body.append(link);link.click();link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
-  }
-  return {readPurchases:file=>read(file,specifications.purchases),downloadTemplate};
+  return {
+    readPurchases:file=>read(file,specifications.purchases),
+    readDebts:file=>read(file,specifications.debts)
+  };
 })();

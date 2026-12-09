@@ -298,6 +298,7 @@ async function loadReasons(form) {
   currentLoad.set(select,ticket);
   const scope=session,selected=select.value;
   const applicable=()=>select.isConnected&&currentLoad.get(select)===ticket&&session===scope&&form.elements.buyStatus.value==='Chưa mua';
+  reasons=[];
   select.replaceChildren(new Option('Chọn lý do chưa mua',''));
   select.disabled=true;button.disabled=true;message.textContent='Đang tải danh mục lý do…';
   try{
@@ -306,11 +307,12 @@ async function loadReasons(form) {
     reasons=result.reasons.filter(r=>r.active);
     select.append(...reasons.map(r=>new Option(r.label,r.id)));
     if(reasons.some(r=>r.id===selected))select.value=selected;
-    message.textContent=reasons.length?'':'Danh mục chưa có lý do đang sử dụng. Liên hệ Sale Admin để bổ sung rồi tải lại.';
+    message.textContent=reasons.length?'Chọn một lý do do Sale Admin cung cấp.':'Sale Admin chưa có lý do nào đang sử dụng. Nhờ Sale Admin thêm lý do, sau đó bấm “Tải lại danh mục lý do”.';
+    if(!reasons.length)select.replaceChildren(new Option('Chưa có lý do để chọn',''));
   }catch(error){
     if(applicable()){reasons=[];message.textContent=error.message;}
   }finally{
-    if(applicable()){select.disabled=false;button.disabled=false;}
+    if(applicable()){select.disabled=!reasons.length;button.disabled=false;}
   }
 }
 function bindContact(form) {

@@ -56,7 +56,7 @@ const commerceAdmin = (() => {
     if (tab==='reasons') showReasons(node);
   }
   function showPurchases(node) {
-    node.innerHTML = '<div class="tools"><h2>Dòng hóa đơn</h2><div class="actions"><button type="button" id="cmTemplate">Tải mẫu Excel</button><button type="button" class="act" id="cmUpload">Nhập file Excel</button></div></div>'+
+    node.innerHTML = '<div class="tools"><h2>Dòng hóa đơn</h2><div class="actions">'+templateLink('purchases')+'<button type="button" class="act" id="cmUpload">Nhập file Excel</button></div></div>'+
       '<form class="cm-controls"><label>Mã khách hàng<input name="code" type="text" list="cmChoices" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="Tất cả khách hàng"></label>'+
       '<label>Tháng mua<input type="month" name="month"></label><button type="submit">Lọc</button><button type="button" id="cmReset">Xóa bộ lọc</button>'+choiceList()+'</form>'+
       '<div class="cm-results" aria-live="polite"></div>';
@@ -79,57 +79,109 @@ const commerceAdmin = (() => {
     }
     form.onsubmit = event=>{event.preventDefault();code=form.elements.code.value.trim();filterMonth=form.elements.month.value;page=1;refresh()};
     node.querySelector('#cmReset').onclick = ()=>{form.reset();code='';filterMonth='';page=1;refresh()};
-    node.querySelector('#cmTemplate').onclick = ()=>window.IDSCommerceExcel.downloadTemplate('purchases');
-    node.querySelector('#cmUpload').onclick = ()=>openImport(()=>{page=1;refresh()});
+    node.querySelector('#cmUpload').onclick = ()=>openImport('purchases',()=>{page=1;refresh()});
     refresh();
   }
-  function openImport(afterSave) {
-    const form = editorShell('Nhập lịch sử mua hàng từ Excel',
-      '<div class="wide"><p class="hint">Mỗi dòng là một sản phẩm trên hóa đơn của mã khách đã có trong CRM. Mỗi file nhập tối đa 1.000 dòng và 12 MB.</p><button type="button" id="cmImportTemplate">Tải mẫu Excel</button></div>'+
+  const imports = {
+    purchases: {
+      template:'/templates/mua-hang.xlsx', filename:'IDS_Mau_lich_su_mua_hang.xlsx', label:'mua hàng',
+      heading:'Nhập lịch sử mua hàng từ Excel',
+      hint:'Mỗi dòng là một sản phẩm trên hóa đơn của mã khách đã có trong CRM.',
+      headers:['Dòng Excel','Mã khách','Hóa đơn / dòng','Ngày mua','Sản phẩm / SKU','Số lít'],
+      read:file=>window.IDSCommerceExcel.readPurchases(file),
+      cells:(r, rowNumber)=>[safe(rowNumber),safe(r.code),safe(r.invoice)+' / '+safe(r.line),safe(vnDate(r.date)),
+        safe(r.product)+'<small>'+safe(r.sku)+'</small>',safe(volume.format(r.liters))]
+    },
+    debts: {
+      template:'/templates/cong-no.xlsx', filename:'IDS_Mau_cong_no.xlsx', label:'công nợ',
+      heading:'Nhập công nợ từ Excel',
+      hint:'Mỗi dòng là số dư hiện tại của một hóa đơn. Số tiền và hạn thanh toán trong file sẽ cập nhật hóa đơn đã có. Để trống ghi chú để giữ nội dung hiện tại. Số dư 0 đồng sẽ tất toán hóa đơn.',
+      headers:['Dòng Excel','Xử lý','Mã khách','Số hóa đơn','Còn nợ (đ)','Đến hạn','Ghi chú'],
+      read:file=>window.IDSCommerceExcel.readDebts(file),
+      cells:(r, rowNumber, detail)=>{
+        const prior=detail.previous;
+        const actionText={insert:'Thêm mới',update:'Cập nhật',unchanged:'Đã có'};
+        return [safe(rowNumber),safe(actionText[detail.action]),safe(r.code),safe(r.invoice),
+          compared(r.outstanding,prior?.outstanding,value=>money.format(value)),
+          compared(r.dueDate,prior?.dueDate,vnDate),
+          compared(r.note||prior?.note||'',prior?.note,value=>value||'Trống')];
+      }
+    }
+  };
+  function compared(current, previous, format) {
+    const oldValue=previous!==undefined && previous!==current
+      ? '<small>Trước đây '+safe(format(previous))+'</small>' : '';
+    return safe(format(current))+oldValue;
+  }
+  function templateLink(kind) {
+    const spec=imports[kind];
+    return '<a class="cm-template" href="'+spec.template+'" target="_top" download="'+spec.filename+'">Tải mẫu Excel '+spec.label+'</a>';
+  }
+  function previewCounts(kind, rows, result) {
+    return '<p><b>'+safe(rows)+'</b> dòng trong tệp · <b>'+safe(result.inserted)+'</b> dòng mới'+
+      (kind==='debts'?' · <b>'+safe(result.updated)+'</b> cập nhật':'')+
+      ' · <b>'+safe(result.unchanged)+'</b> dòng đã có.</p>';
+  }
+  function openImport(kind, afterSave) {
+    const spec=imports[kind];
+    const form=editorShell(spec.heading,
+      '<div class="wide"><p class="hint">'+spec.hint+' Mỗi file nhập tối đa 1.000 dòng và 12 MB.</p>'+templateLink(kind)+'</div>'+
       '<label class="wide">File Excel (.xlsx)<input type="file" id="cmWorkbook" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>'+
       '<div id="cmPreview" class="wide cm-preview" aria-live="polite"></div>', 'Xác nhận nhập');
-    const chooser = form.querySelector('#cmWorkbook'), preview = form.querySelector('#cmPreview'), submit = form.querySelector('#submitRecord');
-    let ready = null, revision = 0;
-    submit.disabled = true;
-    form.querySelector('#cmImportTemplate').onclick = ()=>window.IDSCommerceExcel.downloadTemplate('purchases');
-    chooser.onchange = async ()=>{
+    const chooser=form.querySelector('#cmWorkbook'), preview=form.querySelector('#cmPreview'), submit=form.querySelector('#submitRecord');
+    let ready=null, revision=0;
+    submit.disabled=true;
+    async function checkFile(){
       const file=chooser.files[0], token=++revision;
       ready=null;submit.disabled=true;formError('');preview.textContent='';
       if(!file)return;
       preview.textContent='Đang đọc và đối chiếu tệp…';
       try {
-        const parsed=await window.IDSCommerceExcel.readPurchases(file);
+        const parsed=await spec.read(file);
         if(!form.isConnected||token!==revision)return;
         if(parsed.issues.length){preview.innerHTML=issueList(parsed.issues);return}
-        if(!parsed.rows.length){preview.textContent='Tệp chưa có dòng mua hàng.';return}
-        const result=await request('purchases/preview',{rows:parsed.rows});
+        if(!parsed.rows.length){preview.textContent='Tệp chưa có dòng dữ liệu.';return}
+        const result=await request(kind+'/preview',{rows:parsed.rows});
         if(!form.isConnected||token!==revision)return;
         if(!result.ok){preview.innerHTML=issueList(result.issues)||'<p>Chưa thể nhập tệp này.</p>';return}
-        const previewSize=8;
-        const counts='<p><b>'+safe(parsed.rows.length)+'</b> dòng trong tệp · <b>'+safe(result.inserted)+'</b> dòng mới · <b>'+safe(result.unchanged)+'</b> dòng đã có.</p>';
+        const counts=previewCounts(kind,parsed.rows.length,result), previewSize=8;
         function showPage(page){
           const first=(page-1)*previewSize;
-          const cells=parsed.rows.slice(first,first+previewSize).map((r,i)=>[safe(parsed.rowNumbers[first+i]),safe(r.code),safe(r.invoice)+' / '+safe(r.line),safe(vnDate(r.date)),safe(r.product)+'<small>'+safe(r.sku)+'</small>',safe(volume.format(r.liters))]);
-          preview.innerHTML=counts+table(['Dòng Excel','Mã khách','Hóa đơn / dòng','Ngày mua','Sản phẩm','Số lít'],cells,'Kiểm tra dữ liệu trước khi nhập');
+          const cells=parsed.rows.slice(first,first+previewSize).map((r,i)=>spec.cells(r,parsed.rowNumbers[first+i],result.details?.[first+i]));
+          preview.innerHTML=counts+table(spec.headers,cells,'Kiểm tra dữ liệu trước khi nhập');
           pageControls(preview,page,parsed.rows.length,previewSize,showPage);
         }
         showPage(1);
-        if(!result.inserted){preview.insertAdjacentHTML('beforeend','<p class="hint">Các dòng trong tệp đã có đủ trong hệ thống.</p>');return}
-        ready=parsed;submit.disabled=false;
+        if(!result.inserted&&!result.updated){
+          preview.insertAdjacentHTML('beforeend','<p class="hint">Các dòng trong tệp đã có đủ trong hệ thống.</p>');
+          return;
+        }
+        ready=kind==='debts'?{rows:parsed.rows,versions:result.versions}:{rows:parsed.rows};
+        submit.disabled=false;
       }catch(error){if(form.isConnected&&token===revision){preview.replaceChildren();formError(error.message)}}
-    };
+    }
+    chooser.onchange=checkFile;
     form.onsubmit=async event=>{
       event.preventDefault();
       if(!ready||form.dataset.sending)return;
       form.dataset.sending='yes';submit.disabled=true;chooser.disabled=true;formError('');
       try{
-        const result=await request('purchases/import',{rows:ready.rows});
+        const result=await request(kind+'/import',ready);
         if(!result.ok){preview.innerHTML=issueList(result.issues);ready=null;return}
-        $('editor').close();afterSave();
-        syncMessage('Đã nhập '+result.inserted+' dòng mua hàng. Đã có trong hệ thống '+result.unchanged+' dòng.');
+        if(form.isConnected)$('editor').close();
+        afterSave();
+        syncMessage(kind==='debts'
+          ? 'Đã nhập công nợ. Thêm '+result.inserted+' hóa đơn, cập nhật '+result.updated+' hóa đơn. Có '+result.unchanged+' dòng trùng dữ liệu.'
+          : 'Đã nhập '+result.inserted+' dòng mua hàng. Đã có trong hệ thống '+result.unchanged+' dòng.');
       }catch(error){
-        if(error.result?.issues?.length){preview.innerHTML=issueList(error.result.issues);ready=null;}
-        formError(error.message);
+        if(!form.isConnected)return;
+        if(error.status===409){
+          ready=null;
+          preview.innerHTML=issueList(error.result?.issues)||'<p>Dữ liệu vừa thay đổi.</p>';
+          preview.insertAdjacentHTML('beforeend','<button type="button" id="cmRecheck">Đối chiếu lại file</button>');
+          preview.querySelector('#cmRecheck').onclick=checkFile;
+          formError('Hãy đối chiếu lại và kiểm tra các thay đổi trước khi xác nhận.');
+        } else formError(error.message);
       }finally{delete form.dataset.sending;chooser.disabled=false;submit.disabled=!ready;}
     };
   }
@@ -137,15 +189,20 @@ const commerceAdmin = (() => {
     node.innerHTML='<div class="tools"><h2>Danh mục lý do</h2><button type="button" class="act" id="cmAddReason">Thêm lý do</button></div>'+
       '<div class="cm-results" aria-live="polite"></div>';
     const output=node.querySelector('.cm-results');
-    let items=[],ticket=0;
+    let items=[],suggestions=[],ticket=0;
     async function refresh(){
       const token=++ticket;blockLoading(output);
       try{
         const data=await request('reasons');
         if(token!==ticket||!node.isConnected)return;
-        items=data.reasons;output.removeAttribute('aria-busy');
+        items=data.reasons;suggestions=data.suggestions||[];output.removeAttribute('aria-busy');
         output.innerHTML=items.length?table(['Lý do chưa mua','Trạng thái',''],items.map((r,i)=>[safe(r.label),r.active?'Đang sử dụng':'Ngừng sử dụng',
           '<button type="button" data-reason-index="'+i+'" aria-label="Chỉnh sửa lý do '+safe(r.label)+'">Chỉnh sửa</button>']),'Lý do cho Sale chọn'):noRows('Chưa có lý do chưa mua. Thêm lý do đầu tiên để Sale có thể chọn.');
+        if(suggestions.length){
+          output.insertAdjacentHTML('beforeend','<section class="cm-suggestions"><h3>Gợi ý từ hồ sơ CRM</h3><p class="hint">Chọn lý do muốn thêm vào danh sách cho Sale.</p><div class="actions">'+
+            suggestions.map((label,i)=>'<button type="button" data-add-suggestion="'+i+'" aria-label="Thêm lý do '+safe(label)+'">'+safe(label)+'</button>').join('')+
+            '</div><p class="form-error" role="alert" id="cmSuggestionError"></p></section>');
+        }
       }catch(error){if(token===ticket&&node.isConnected)blockError(output,error,refresh)}
     }
     function edit(row){
@@ -160,11 +217,28 @@ const commerceAdmin = (() => {
         saveDialog(form,'reasons',{...(row?{id:row.id}:{}),label,active:form.elements.active.value==='true',version:row?.version||0},refresh,'Đã lưu lý do chưa mua.');
       };
     }
-    output.onclick=e=>{const target=e.target.closest('[data-reason-index]');if(target)edit(items[Number(target.dataset.reasonIndex)])};
+    output.onclick=async e=>{
+      const editButton=e.target.closest('[data-reason-index]');
+      if(editButton){edit(items[Number(editButton.dataset.reasonIndex)]);return}
+      const add=e.target.closest('[data-add-suggestion]');
+      if(!add||add.disabled)return;
+      const label=suggestions[Number(add.dataset.addSuggestion)];
+      add.disabled=true;
+      try{
+        await request('reasons',{label,active:true,version:0});
+        if(!node.isConnected)return;
+        await refresh();syncMessage('Đã thêm lý do “'+label+'” cho Sale chọn.');
+      }catch(error){
+        if(!add.isConnected)return;
+        add.disabled=false;
+        if(error.status===409){await refresh();syncMessage('Danh mục vừa thay đổi. Đã tải lại danh sách lý do.');}
+        else output.querySelector('#cmSuggestionError').textContent=error.message;
+      }
+    };
     node.querySelector('#cmAddReason').onclick=()=>edit(null);refresh();
   }
   function showDebts(node) {
-    node.innerHTML='<div class="tools"><h2>Công nợ theo hóa đơn</h2><button type="button" class="act" id="cmAddDebt">Thêm công nợ</button></div>'+
+    node.innerHTML='<div class="tools"><h2>Công nợ theo hóa đơn</h2><div class="actions">'+templateLink('debts')+'<button type="button" id="cmAddDebt">Thêm công nợ</button><button type="button" class="act" id="cmDebtUpload">Nhập công nợ từ Excel</button></div></div>'+
       '<div class="cm-controls"><label>Tìm khách hoặc hóa đơn<input type="search" id="cmDebtQuery" placeholder="Mã khách, tên hoặc số hóa đơn"></label><label>Trạng thái<select id="cmDebtState">'+selection([['','Tất cả'],'Còn hạn','Quá hạn','Đã tất toán'],'')+'</select></label></div>'+
       '<div class="cm-results" aria-live="polite"></div>';
     const output=node.querySelector('.cm-results'), query=node.querySelector('#cmDebtQuery'), status=node.querySelector('#cmDebtState');
@@ -179,7 +253,7 @@ const commerceAdmin = (() => {
         safe(d.daysOverdue),safe(d.note||'—'),'<button type="button" data-debt-position="'+(first+i)+'">Cập nhật</button>']);
       output.innerHTML='<p class="cm-count">'+filtered.length+' hóa đơn · Tính đến '+safe(vnDate(asOf))+'</p>'+
         (filtered.length?table(['Khách hàng','Số hóa đơn','Còn nợ (đ)','Hạn thanh toán','Trạng thái','Ngày quá hạn','Ghi chú',''],cells,'Danh sách công nợ'):
-        noRows(debts.length?'Không có khoản công nợ phù hợp với bộ lọc.':'Chưa có dữ liệu công nợ. Chọn “Thêm công nợ” để ghi nhận số dư của một hóa đơn.'));
+        noRows(debts.length?'Không có khoản công nợ phù hợp với bộ lọc.':'Chưa có dữ liệu công nợ. Nhập file Excel hoặc thêm công nợ theo từng hóa đơn.'));
       pageControls(output,page,filtered.length,size,newPage=>{page=newPage;render()});
       output.querySelectorAll('[data-debt-position]').forEach(button=>button.onclick=()=>edit(filtered[Number(button.dataset.debtPosition)]));
     }
@@ -207,6 +281,7 @@ const commerceAdmin = (() => {
       };
     }
     node.querySelector('#cmAddDebt').onclick=()=>edit(null);
+    node.querySelector('#cmDebtUpload').onclick=()=>openImport('debts',()=>{page=1;refresh()});
     query.oninput=status.onchange=()=>{page=1;render()};refresh();
   }
   async function saveDialog(form, path, data, refresh, message){
