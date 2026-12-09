@@ -12,10 +12,11 @@
     "build:pages": "node scripts/build-gh-pages.mjs",
     "test": "npm run build:pages && node --test tests/crm.test.mjs",
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
-    "deploy:worker": "npm run build && npx wrangler deploy --config wrangler.jsonc",
+    "deploy:worker": "node scripts/deploy-cloudflare.mjs",
     "db:migrate": "npx wrangler d1 migrations apply ids-crm-db --config wrangler.jsonc",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern dist-pages --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate"
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern dist-pages --ignore-pattern dist-worker --ignore-pattern demo-static --ignore-pattern .next",
+    "db:generate": "drizzle-kit generate",
+    "build:worker": "node scripts/build-worker.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
