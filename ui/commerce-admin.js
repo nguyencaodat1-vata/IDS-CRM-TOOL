@@ -3,8 +3,8 @@ const commerceAdmin = (() => {
   const money = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
   const volume = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 6});
   const descriptions = {
-    purchases: 'Tra cứu từng dòng hóa đơn theo khách hàng, tháng mua và sản phẩm.',
-    debts: 'Theo dõi số tiền còn nợ, hạn thanh toán và ghi chú của từng hóa đơn.',
+    purchases: 'Tra cứu từng dòng hóa đơn theo khách hàng, tháng mua, sản lượng lít và phụ tùng.',
+    debts: 'Theo dõi số tiền còn nợ, hạn thanh toán, tuổi nợ và ghi chú của từng hóa đơn.',
     reasons: 'Quản lý danh sách lý do để Sale chọn khi ghi nhận khách chưa mua.'
   };
   const title = {purchases: 'Lịch sử mua hàng', debts: 'Công nợ khách hàng', reasons: 'Danh mục lý do chưa mua'};
@@ -47,6 +47,16 @@ const commerceAdmin = (() => {
     return '<div class="cm-issues" role="alert"><strong>Cần kiểm tra '+issues.length+' mục</strong><ul>'+
       issues.map(x=>'<li>'+(Number(x.row)>0?'Dòng '+safe(x.row)+' · ':'')+safe(x.message)+'</li>').join('')+'</ul></div>';
   }
+  function csvDownload(filename, headerRow, rows) {
+    const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const content = '\uFEFF' + [headerRow, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
+    const blob = new Blob([content], {type: 'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   function mount(tab) {
     $('admin').innerHTML = '<div class="bar"><div><p class="eyebrow">'+safe(roleNames[workspaceRole])+'</p><h1>'+title[tab]+'</h1><p class="sub">'+descriptions[tab]+'</p></div></div>'+
       tabs(Object.entries(labels),tab,'admin')+'<section class="box cm-panel" id="cmPanel"></section>';
@@ -71,8 +81,16 @@ const commerceAdmin = (() => {
         const data = await request('purchases?'+query);
         if(!node.isConnected || token!==load)return;
         output.removeAttribute('aria-busy');
-        const lines = data.rows.map(r=>[safe(vnDate(r.date)),customerCell(r.code),safe(r.invoice),safe(r.line),'<strong>'+safe(r.product)+'</strong><small>'+safe(r.sku)+'</small>',safe(volume.format(r.liters))]);
-        output.innerHTML = data.total ? '<p class="cm-count">'+safe(data.total)+' dòng hóa đơn phù hợp</p>'+table(['Ngày mua','Khách hàng','Số hóa đơn','Dòng','Sản phẩm / SKU','Số lít'],lines,'Lịch sử mua hàng') :
+        const lines = data.rows.map(r=>[
+          safe(vnDate(r.date)),
+          customerCell(r.code),
+          safe(r.invoice),
+          safe(r.line),
+          '<strong>'+safe(r.product)+'</strong><small>'+safe(r.sku)+'</small>',
+          safe(volume.format(r.liters)),
+          safe(r.parts ? money.format(r.parts) : '—')
+        ]);
+        output.innerHTML = data.total ? '<p class="cm-count">'+safe(data.total)+' dòng hóa đơn phù hợp</p>'+table(['Ngày mua','Khách hàng','Số hóa đơn','Dòng','Sản phẩm / SKU','Số lít','Phụ tùng (chiếc)'],lines,'Lịch sử mua hàng') :
           noRows(code||filterMonth?'Không có giao dịch phù hợp với bộ lọc.':'Chưa có giao dịch mua hàng. Chọn “Nhập file Excel” để thêm lịch sử hóa đơn.');
         pageControls(output,data.page,data.total,data.pageSize,newPage=>{page=newPage;refresh()});
       } catch(error) { if(token===load&&node.isConnected)blockError(output,error,refresh); }
@@ -86,11 +104,11 @@ const commerceAdmin = (() => {
     purchases: {
       template:'/templates/mua-hang.xlsx', filename:'IDS_Mau_lich_su_mua_hang.xlsx', label:'mua hàng',
       heading:'Nhập lịch sử mua hàng từ Excel',
-      hint:'Mỗi dòng là một sản phẩm trên hóa đơn của mã khách đã có trong CRM.',
-      headers:['Dòng Excel','Mã khách','Hóa đơn / dòng','Ngày mua','Sản phẩm / SKU','Số lít'],
+      hint:'Mỗi dòng là một sản phẩm trên hóa đơn của mã khách đã có trong CRM. Hỗ trợ cả Số lít và cột tùy chọn Phụ tùng (chiếc).',
+      headers:['Dòng Excel','Mã khách','Hóa đơn / dòng','Ngày mua','Sản phẩm / SKU','Số lít','Phụ tùng'],
       read:file=>window.IDSCommerceExcel.readPurchases(file),
       cells:(r, rowNumber)=>[safe(rowNumber),safe(r.code),safe(r.invoice)+' / '+safe(r.line),safe(vnDate(r.date)),
-        safe(r.product)+'<small>'+safe(r.sku)+'</small>',safe(volume.format(r.liters))]
+        safe(r.product)+'<small>'+safe(r.sku)+'</small>',safe(volume.format(r.liters)),safe(r.parts ? money.format(r.parts) : '0')]
     },
     debts: {
       template:'/templates/cong-no.xlsx', filename:'IDS_Mau_cong_no.xlsx', label:'công nợ',
@@ -115,7 +133,8 @@ const commerceAdmin = (() => {
   }
   function templateLink(kind) {
     const spec=imports[kind];
-    return '<a class="cm-template" href="'+spec.template+'" target="_top" download="'+spec.filename+'">Tải mẫu Excel '+spec.label+'</a>';
+    const href = typeof window.idsApiUrl === 'function' ? window.idsApiUrl(spec.template) : spec.template;
+    return '<a class="cm-template" href="'+safe(href)+'" target="_top" download="'+spec.filename+'">Tải mẫu Excel '+spec.label+'</a>';
   }
   function previewCounts(kind, rows, result) {
     return '<p><b>'+safe(rows)+'</b> dòng trong tệp · <b>'+safe(result.inserted)+'</b> dòng mới'+
@@ -238,14 +257,17 @@ const commerceAdmin = (() => {
     node.querySelector('#cmAddReason').onclick=()=>edit(null);refresh();
   }
   function showDebts(node) {
-    node.innerHTML='<div class="tools"><h2>Công nợ theo hóa đơn</h2><div class="actions">'+templateLink('debts')+'<button type="button" id="cmAddDebt">Thêm công nợ</button><button type="button" class="act" id="cmDebtUpload">Nhập công nợ từ Excel</button></div></div>'+
+    node.innerHTML='<div class="tools"><h2>Công nợ theo hóa đơn</h2><div class="actions">'+templateLink('debts')+'<button type="button" id="cmExportDebt">Xuất CSV</button><button type="button" id="cmAddDebt">Thêm công nợ</button><button type="button" class="act" id="cmDebtUpload">Nhập công nợ từ Excel</button></div></div>'+
       '<div class="cm-controls"><label>Tìm khách hoặc hóa đơn<input type="search" id="cmDebtQuery" placeholder="Mã khách, tên hoặc số hóa đơn"></label><label>Trạng thái<select id="cmDebtState">'+selection([['','Tất cả'],'Còn hạn','Quá hạn','Đã tất toán'],'')+'</select></label></div>'+
       '<div class="cm-results" aria-live="polite"></div>';
     const output=node.querySelector('.cm-results'), query=node.querySelector('#cmDebtQuery'), status=node.querySelector('#cmDebtState');
     let debts=[],asOf='',page=1,loaded=false,ticket=0;
+    function currentFiltered(){
+      return debts.filter(d=>(!status.value||status.value===d.status)&&matches([d.code,nameOf(d.code),d.invoice,d.note].join(' '),query.value));
+    }
     function render(){
       if(!loaded)return;
-      const filtered=debts.filter(d=>(!status.value||status.value===d.status)&&matches([d.code,nameOf(d.code),d.invoice,d.note].join(' '),query.value));
+      const filtered=currentFiltered();
       const size=15;page=Math.max(1,Math.min(page,Math.ceil(filtered.length/size)));
       const first=(page-1)*size;
       const cells=filtered.slice(first,first+size).map((d,i)=>[customerCell(d.code),safe(d.invoice),safe(money.format(d.outstanding)),safe(vnDate(d.dueDate)),
@@ -280,6 +302,15 @@ const commerceAdmin = (() => {
         saveDialog(form,'debts',body,refresh,'Đã cập nhật công nợ.');
       };
     }
+    node.querySelector('#cmExportDebt').onclick=()=>{
+      const rows=currentFiltered();
+      if(!rows.length){syncMessage('Chưa có hóa đơn công nợ để xuất.');return}
+      csvDownload(
+        'IDS_cong_no_'+(asOf||'hien_tai')+'.csv',
+        ['Mã khách hàng','Tên khách hàng','Số hóa đơn','Hạn thanh toán','Số tiền còn nợ (VND)','Trạng thái','Ngày quá hạn','Ghi chú'],
+        rows.map(d=>[d.code,nameOf(d.code),d.invoice,d.dueDate,d.outstanding,d.status,d.daysOverdue,d.note||''])
+      );
+    };
     node.querySelector('#cmAddDebt').onclick=()=>edit(null);
     node.querySelector('#cmDebtUpload').onclick=()=>openImport('debts',()=>{page=1;refresh()});
     query.oninput=status.onchange=()=>{page=1;render()};refresh();
@@ -329,5 +360,5 @@ const commerceAdmin = (() => {
     }
     status.onchange=update;form.querySelector('#cmRetryReason').onclick=update;update();
   }
-  return {mount,outcomeFields,bindOutcome};
+  return {mount,outcomeFields,bindOutcome,csvDownload};
 })();
