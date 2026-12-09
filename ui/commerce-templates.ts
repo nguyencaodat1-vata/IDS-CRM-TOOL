@@ -1,156 +1,301 @@
-// Blank Excel workbooks for the server download routes.
-export { debtTemplate } from './commerce-debt-template';
-export const purchaseTemplate = [
-  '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',
-  'bFBLBQYAAAAACgAKAIQCAADfHAAAAAA='
-].join('');
+// Deterministic pure-TypeScript OOXML (.xlsx) workbook generator for server & static demo templates.
+const SCHEMAS = ['http:', '', 'schemas.openxmlformats.org'].join('/');
+const NS_MAIN = `${SCHEMAS}/spreadsheetml/2006/main`;
+const NS_REL_DOC = `${SCHEMAS}/officeDocument/2006/relationships`;
+const NS_REL_PKG = `${SCHEMAS}/package/2006/relationships`;
+const NS_CT = `${SCHEMAS}/package/2006/content-types`;
+
+function esc(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function colRef(colIndex1: number): string {
+  let n = colIndex1;
+  let out = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    out = String.fromCharCode(65 + rem) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+}
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function zipStoreBase64(files: Array<[string, string]>): string {
+  const enc = new TextEncoder();
+  const localParts: Uint8Array[] = [];
+  const centralParts: Uint8Array[] = [];
+  let offset = 0;
+
+  for (const [name, content] of files) {
+    const nameBytes = enc.encode(name);
+    const dataBytes = enc.encode(content);
+    const sum = crc32(dataBytes);
+    const size = dataBytes.length;
+
+    const local = new Uint8Array(30 + nameBytes.length + size);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0x5929, true);
+    lv.setUint32(14, sum, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    local.set(nameBytes, 30);
+    local.set(dataBytes, 30 + nameBytes.length);
+    localParts.push(local);
+
+    const central = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0x5929, true);
+    cv.setUint32(16, sum, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint32(42, offset, true);
+    central.set(nameBytes, 46);
+    centralParts.push(central);
+
+    offset += local.length;
+  }
+
+  const centralSize = centralParts.reduce((n, p) => n + p.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+
+  const out = new Uint8Array(offset + centralSize + 22);
+  let pos = 0;
+  for (const p of [...localParts, ...centralParts, end]) {
+    out.set(p, pos);
+    pos += p.length;
+  }
+  return toBase64(out);
+}
+
+const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="${NS_MAIN}">
+  <numFmts count="3">
+    <numFmt numFmtId="164" formatCode="yyyy-mm-dd"/>
+    <numFmt numFmtId="165" formatCode="#,##0.##"/>
+    <numFmt numFmtId="166" formatCode="#,##0"/>
+  </numFmts>
+  <fonts count="4">
+    <font><sz val="11"/><color rgb="FF1C2420"/><name val="Calibri"/></font>
+    <font><b/><sz val="14"/><color rgb="FF1F4D3A"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><i/><sz val="10"/><color rgb="FF4F5D55"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="4">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1F4D3A"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF3F7F4"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFD0DDD5"/></left>
+      <right style="thin"><color rgb="FFD0DDD5"/></right>
+      <top style="thin"><color rgb="FFD0DDD5"/></top>
+      <bottom style="thin"><color rgb="FFD0DDD5"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="9">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+    <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+    <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+    <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+    <xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1"/></xf>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+type ColSpec = { header: string; width: number; style: number };
+
+function buildWorkbook(opts: {
+  sheetName: string;
+  title: string;
+  subtitle: string;
+  columns: ColSpec[];
+  guide: Array<[string, string]>;
+}): string {
+  const colsXml = [
+    '<col min="1" max="1" width="3" customWidth="1"/>',
+    ...opts.columns.map((c, idx) => `<col min="${idx + 2}" max="${idx + 2}" width="${c.width}" customWidth="1"/>`)
+  ].join('');
+
+  const headerCells = opts.columns
+    .map((c, idx) => `<c r="${colRef(idx + 2)}6" s="3" t="inlineStr"><is><t>${esc(c.header)}</t></is></c>`)
+    .join('');
+
+  const blankRows: string[] = [];
+  for (let r = 7; r <= 56; r++) {
+    const cells = opts.columns.map((c, idx) => `<c r="${colRef(idx + 2)}${r}" s="${c.style}"/>`).join('');
+    blankRows.push(`<row r="${r}" ht="20" customHeight="1">${cells}</row>`);
+  }
+
+  const lastCol = colRef(opts.columns.length + 1);
+  const sheet1 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="${NS_MAIN}">
+  <dimension ref="B2:${lastCol}56"/>
+  <sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  <cols>${colsXml}</cols>
+  <sheetData>
+    <row r="2" ht="24" customHeight="1"><c r="B2" s="1" t="inlineStr"><is><t>${esc(opts.title)}</t></is></c></row>
+    <row r="4" ht="20" customHeight="1"><c r="B4" s="2" t="inlineStr"><is><t>${esc(opts.subtitle)}</t></is></c></row>
+    <row r="6" ht="26" customHeight="1">${headerCells}</row>
+    ${blankRows.join('')}
+  </sheetData>
+</worksheet>`;
+
+  const guideRows = opts.guide.map(([field, desc], i) => {
+    const r = i + 4;
+    return `<row r="${r}" ht="22" customHeight="1"><c r="B${r}" s="8" t="inlineStr"><is><t>${esc(field)}</t></is></c><c r="C${r}" s="4" t="inlineStr"><is><t>${esc(desc)}</t></is></c></row>`;
+  }).join('');
+
+  const sheet2 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="${NS_MAIN}">
+  <dimension ref="B2:C${opts.guide.length + 3}"/>
+  <sheetViews><sheetView workbookViewId="0"/></sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  <cols><col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="26" customWidth="1"/><col min="3" max="3" width="68" customWidth="1"/></cols>
+  <sheetData>
+    <row r="2" ht="24" customHeight="1"><c r="B2" s="1" t="inlineStr"><is><t>Hướng dẫn nhập liệu Excel IDS CRM</t></is></c></row>
+    ${guideRows}
+  </sheetData>
+</worksheet>`;
+
+  const workbook = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_REL_DOC}">
+  <sheets>
+    <sheet name="${esc(opts.sheetName)}" sheetId="1" r:id="rId1"/>
+    <sheet name="Hướng dẫn" sheetId="2" r:id="rId2"/>
+  </sheets>
+</workbook>`;
+
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${NS_REL_PKG}">
+  <Relationship Id="rId1" Type="${NS_REL_DOC}/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="${NS_REL_DOC}/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="${NS_REL_DOC}/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${NS_REL_PKG}">
+  <Relationship Id="rId1" Type="${NS_REL_DOC}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="${NS_CT}">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+  return zipStoreBase64([
+    ['[Content_Types].xml', contentTypes],
+    ['_rels/.rels', rootRels],
+    ['xl/workbook.xml', workbook],
+    ['xl/_rels/workbook.xml.rels', wbRels],
+    ['xl/styles.xml', STYLES_XML],
+    ['xl/worksheets/sheet1.xml', sheet1],
+    ['xl/worksheets/sheet2.xml', sheet2]
+  ]);
+}
+
+export const purchaseTemplate = buildWorkbook({
+  sheetName: 'Mua hàng',
+  title: 'IDS CRM — Biểu mẫu nhập lịch sử mua hàng (Dầu nhờn & Phụ tùng)',
+  subtitle: 'Điền dữ liệu từ dòng 7 trở đi. Cột Mã khách hàng đã định dạng Văn bản (@) để giữ số 0 ở đầu.',
+  columns: [
+    { header: 'Mã khách hàng', width: 18, style: 4 },
+    { header: 'Số hóa đơn', width: 16, style: 4 },
+    { header: 'Dòng hóa đơn', width: 14, style: 7 },
+    { header: 'Ngày mua', width: 15, style: 5 },
+    { header: 'Mã sản phẩm', width: 18, style: 4 },
+    { header: 'Tên sản phẩm', width: 30, style: 4 },
+    { header: 'Số lít', width: 14, style: 6 },
+    { header: 'Phụ tùng (chiếc)', width: 18, style: 7 }
+  ],
+  guide: [
+    ['Mã khách hàng', '10 chữ số (ví dụ: 0100260001). Giữ nguyên số 0 ở đầu.'],
+    ['Số hóa đơn', 'Mã hoặc số chứng từ hóa đơn (ví dụ: HD-202612-01).'],
+    ['Dòng hóa đơn', 'Số thứ tự dòng hàng trong hóa đơn (1, 2, 3…).'],
+    ['Ngày mua', 'Định dạng YYYY-MM-DD hoặc ngày Excel hợp lệ.'],
+    ['Mã sản phẩm', 'Mã SKU sản phẩm dầu nhờn hoặc phụ tùng.'],
+    ['Tên sản phẩm', 'Tên thương mại sản phẩm.'],
+    ['Số lít', 'Sản lượng dầu nhờn (L). Ghi 0 nếu dòng hàng là phụ tùng.'],
+    ['Phụ tùng (chiếc)', 'Tùy chọn: số lượng phụ tùng (chiếc) để cộng vào chỉ tiêu PCO.']
+  ]
+});
+
+export const debtTemplate = buildWorkbook({
+  sheetName: 'Công nợ',
+  title: 'IDS CRM — Biểu mẫu cập nhật công nợ phải thu theo hóa đơn',
+  subtitle: 'Mỗi dòng ghi số dư còn phải thu hiện tại của hóa đơn (ghi 0 nếu khách đã tất toán).',
+  columns: [
+    { header: 'Mã khách hàng', width: 18, style: 4 },
+    { header: 'Số hóa đơn', width: 18, style: 4 },
+    { header: 'Hạn thanh toán', width: 16, style: 5 },
+    { header: 'Số tiền còn nợ (VND)', width: 22, style: 7 },
+    { header: 'Ghi chú', width: 34, style: 4 }
+  ],
+  guide: [
+    ['Mã khách hàng', '10 chữ số đã có trong danh mục khách hàng CRM.'],
+    ['Số hóa đơn', 'Số hóa đơn hoặc chứng từ công nợ cần cập nhật.'],
+    ['Hạn thanh toán', 'Ngày đến hạn thanh toán (YYYY-MM-DD hoặc ngày Excel).'],
+    ['Số tiền còn nợ (VND)', 'Số dư nợ hiện tại (VND). Nhập 0 khi hóa đơn đã thu đủ.'],
+    ['Ghi chú', 'Tùy chọn: để trống khi nhập hàng loạt sẽ giữ nguyên ghi chú cũ trên hệ thống.']
+  ]
+});
