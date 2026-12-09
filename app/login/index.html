@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Đăng nhập | IDS CRM</title>
+<style>
+:root{font:100%/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17332f;background:#f2f6f4;--green:#09634f;--line:#cdded6;--muted:#48645a}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}a{color:var(--green)}button,a,input{font:inherit}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #d59631;outline-offset:3px}
+header{background:#103b35;border-bottom:3px solid #7eba9c;color:white}.head{max-width:74rem;margin:auto;min-height:4.5rem;display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;padding:.7rem 2.1rem}.brand{font-size:2.05rem;font-weight:850;font-style:italic;letter-spacing:-.06em;color:white;text-decoration:none}.appname{font-size:1rem;border-left:1px solid #75a095;padding-left:1rem}.session-tools{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:.8rem}.session-tools span{font-size:.9rem;overflow-wrap:anywhere}.session-tools form{margin:0}.signout{background:transparent;border:1px solid #8db3a5;color:white;cursor:pointer;border-radius:.5rem;padding:.45rem .8rem;min-height:2.65rem}
+main{max-width:74rem;margin:auto;padding:clamp(2rem,5vw,3.8rem) 2.1rem 3rem}.intro{max-width:54rem}h1{font:500 clamp(2.2rem,4.8vw,3.9rem)/1.08 Georgia,"Times New Roman",serif;letter-spacing:-.035em;margin:0 0 .85rem}.intro p{margin:0;color:var(--muted);font-size:1.08rem}
+.account{border:1px solid #bed7ca;border-left:4px solid var(--green);background:#e7f2ec;border-radius:.5rem;padding:.8rem 1rem;margin:1.3rem 0 0;overflow-wrap:anywhere}.account p{margin:0}.account a{font-weight:650}
+.auth-layout{display:grid;grid-template-columns:minmax(19rem,26rem) minmax(0,1fr);gap:1.5rem;margin-top:1.75rem;align-items:start}
+.auth-box{background:white;border:1px solid var(--line);border-top:3px solid var(--green);border-radius:.75rem;padding:1.3rem 1.4rem}
+.auth-tabs{display:flex;gap:.4rem;margin-bottom:1rem;border-bottom:1px solid var(--line);padding-bottom:.65rem}
+.auth-tabs button{flex:1;border:1px solid transparent;background:#eff5f1;color:#35554a;border-radius:.45rem;min-height:2.5rem;font-weight:650;cursor:pointer;padding:.35rem .6rem;font-size:.93rem}
+.auth-tabs button[aria-selected="true"]{background:var(--green);color:white}
+.auth-box h2{font-size:1.3rem;margin:0 0 .25rem}.auth-box p{color:var(--muted);margin:.25rem 0 .75rem;font-size:.94rem}
+.auth-box label{display:block;font-weight:650;margin:.75rem 0 .25rem;font-size:.94rem}
+.auth-box input{display:block;width:100%;background:white;color:#17332f;border:1px solid #8aa79a;border-radius:.45rem;min-height:2.75rem;padding:.5rem .7rem}
+.pwd-wrap{display:flex;gap:.4rem}.pwd-wrap input{flex:1}.pwd-wrap button{flex:none;background:white;color:var(--green);border:1px solid #8aa79a;border-radius:.45rem;padding:0 .75rem;cursor:pointer;font-weight:600;min-height:2.75rem}
+.submit-btn{font:inherit;cursor:pointer;border:0;border-radius:.5rem;background:var(--green);color:white;min-height:2.85rem;width:100%;font-weight:650;padding:.55rem 1rem;margin:.95rem 0 .2rem}
+.submit-btn:hover{background:#084d3f}.submit-btn:disabled{opacity:.65;cursor:default}
+.status-msg{margin:.6rem 0 0;padding:.55rem .8rem;border-radius:.35rem;background:#e7f2ec;color:#164b3a;font-size:.92rem}
+.status-msg.error{background:#faf0e9;color:#743c25;border-left:3px solid #aa583b}
+.gateway-alt{margin-top:.9rem;padding-top:.8rem;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+.gateway-alt a{font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.5rem),1fr));gap:.9rem}
+.card{border:1px solid var(--line);border-top:3px solid #82a897;background:white;border-radius:.75rem;padding:1.15rem 1.25rem;display:flex;flex-direction:column;min-width:0}
+.card.active{border-top-color:var(--green);box-shadow:0 3px 12px #163f2a12}
+.card h2{font-size:1.3rem;margin:0 0 .35rem;letter-spacing:-.02em}.card p{color:var(--muted);margin:.1rem 0 1.15rem;font-size:.94rem}
+.alias-tag{font-size:.86rem;color:#43685b;display:block;margin:-.1rem 0 .5rem;font-weight:600}
+.action{border-radius:.5rem;font-weight:650;font-size:.95rem;padding:.55rem .8rem;margin-top:auto;display:flex;align-items:center;justify-content:center;min-height:2.7rem;text-align:center;color:white;background:var(--green);text-decoration:none;border:0;cursor:pointer;width:100%}
+.action:hover{background:#084d3f}
+.action.secondary{background:#eaf3ee;color:var(--green);border:1px solid #9fc0b1}
+.action.secondary:hover{background:#dcece3}
+.help{margin:1.35rem 0 0;color:var(--muted);font-size:.93rem}.notice{font-size:.98rem;color:#72420b;margin:.85rem 0 0}.retry{font:inherit;background:white;color:var(--green);border:1px solid var(--line);padding:.35rem .8rem;border-radius:.4rem;margin-left:.3rem;cursor:pointer}.skip{position:absolute;top:-100vh}.skip:focus{top:.5rem;left:.5rem;background:white;padding:.6rem;z-index:2}
+@media(max-width:860px){.auth-layout{grid-template-columns:1fr}main{padding:1.8rem 1.15rem}.head{padding:.7rem 1.15rem}}
+
+.demo-scope{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .9rem;padding:.42rem clamp(1rem,3vw,2.5rem);background:#e6f2eb;color:#285343;border-bottom:1px solid #c9ddd3;font:600 .88rem/1.4 system-ui,sans-serif;letter-spacing:.01em}
+.demo-scope button,.demo-scope a.scope-link{appearance:none;background:transparent;border:0;min-height:0;padding:.28rem .05rem;font:inherit;color:#205641;cursor:pointer;text-decoration:underline;text-underline-offset:.17em}
+.demo-scope button:focus-visible,.demo-scope a.scope-link:focus-visible{outline:2px solid #276746}
+.demo-scope [hidden]{display:none!important}
+.demo-scope input[data-invite]{width:min(100%,34rem);padding:.45rem;font-size:1rem}
+.demo-scope [data-team-status]:empty,.demo-scope [data-storage-status]:empty{display:none}
+@media print{.demo-scope{padding:.25rem 0;background:none;border:0}.demo-scope button,.demo-scope a.scope-link,.demo-scope input,.demo-scope [data-team-status],.demo-scope [data-storage-status]{display:none}}
+
+</style>
+<script src="../runtime/app-client.js"></script></head>
+<body>
+<a class="skip" href="#main">Đến phần đăng nhập</a>
+<header><div class="head">
+  <a class="brand" href="../../">IDS</a>
+  <span class="appname">CRM · Quản lý bán hàng</span>
+  <div class="session-tools" id="session-tools" hidden>
+    <span id="identity"></span>
+    <form id="logout-form" action="/api/auth/logout" method="post" target="_top"><button class="signout" type="submit">Đăng xuất</button></form>
+  </div>
+</div></header><div class="demo-scope" data-app-storage-bar aria-label="Máy chủ dữ liệu IDS CRM">
+<span data-storage-label>Máy chủ IDS CRM chính thức · Cơ sở dữ liệu SQLite bền vững</span>
+<button type="button" data-export-sqlite>Sao lưu (.sqlite)</button>
+<button type="button" data-import-sqlite>Khôi phục (.sqlite)</button>
+<input type="file" data-sqlite-input accept=".sqlite,.db,application/vnd.sqlite3,application/octet-stream" hidden>
+<a class="scope-link" href="../../#ket-noi-may-chu">Cấu hình máy chủ</a>
+<span data-storage-status role="status"></span>
+</div>
+<main id="main">
+  <div class="intro">
+    <h1 id="page-title">Đăng nhập IDS CRM</h1>
+    <p id="intro-text">Đăng nhập trực tiếp bằng tài khoản IDS hoặc kích hoạt tài khoản nhân sự bằng mã một lần do Admin Root cấp.</p>
+  </div>
+
+  <section class="account" id="account" hidden aria-live="polite"><p id="account-text"></p></section>
+
+  <section id="bootstrap-box" class="auth-box" style="max-width:36rem;margin-top:1.35rem" hidden aria-labelledby="bootstrap-title">
+    <h2 id="bootstrap-title">Khởi tạo Admin Root lần đầu</h2>
+    <p>Hệ thống độc lập chưa có mật khẩu chủ sở hữu. Thiết lập mật khẩu cho tài khoản <b>adminroot</b> để bắt đầu quản lý nhân sự và dữ liệu CRM.</p>
+    <form id="bootstrap-form" autocomplete="off">
+      <label for="boot-name">Họ và tên quản trị viên</label>
+      <input id="boot-name" type="text" maxlength="120" placeholder="Ví dụ: Nguyễn Cao Đạt" required>
+      <label for="boot-pwd">Mật khẩu Admin Root (tối thiểu 8 ký tự)</label>
+      <input id="boot-pwd" type="password" minlength="8" maxlength="128" required autocomplete="new-password">
+      <button class="submit-btn" id="boot-submit" type="submit">Khởi tạo và vào quản lý tài khoản</button>
+      <p id="boot-status" class="status-msg" role="status" hidden></p>
+    </form>
+  </section>
+
+  <section id="chatgpt-activation" class="auth-box" style="max-width:36rem;margin-top:1.35rem" hidden aria-labelledby="cgpt-activate-title">
+    <h2 id="cgpt-activate-title">Liên kết tài khoản IDS với email hiện tại</h2>
+    <p>Nhập tên đăng nhập IDS và mã kích hoạt 24 giờ do Admin Root cấp để gắn với phiên đăng nhập hiện tại.</p>
+    <form id="cgpt-activate-form" autocomplete="off">
+      <label for="cgpt-username">Tên đăng nhập IDS</label>
+      <input id="cgpt-username" type="text" required maxlength="40" placeholder="Ví dụ: salerep01" autocapitalize="none" spellcheck="false">
+      <label for="cgpt-code">Mã kích hoạt một lần</label>
+      <input id="cgpt-code" type="password" required maxlength="96" autocomplete="one-time-code" autocapitalize="none" spellcheck="false">
+      <button id="cgpt-submit" class="submit-btn" type="submit">Kích hoạt và mở trang làm việc</button>
+      <p id="cgpt-status" class="status-msg" role="status" hidden></p>
+    </form>
+  </section>
+
+  <div class="auth-layout" id="auth-layout">
+    <section class="auth-box" id="standalone-panel" aria-label="Đăng nhập tài khoản IDS">
+      <div class="auth-tabs" role="tablist">
+        <button type="button" role="tab" id="tab-login" aria-selected="true">Đăng nhập</button>
+        <button type="button" role="tab" id="tab-activate" aria-selected="false">Kích hoạt mã 24h</button>
+      </div>
+
+      <form id="login-form" autocomplete="on">
+        <h2>Tài khoản IDS</h2>
+        <p id="login-target-hint">Nhập tên đăng nhập và mật khẩu để mở không gian làm việc.</p>
+        <label for="login-username">Tên đăng nhập IDS</label>
+        <input id="login-username" name="username" type="text" required maxlength="40" placeholder="Ví dụ: adminroot, salerep01" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label for="login-password">Mật khẩu</label>
+        <div class="pwd-wrap">
+          <input id="login-password" name="password" type="password" required maxlength="128" autocomplete="current-password">
+          <button type="button" id="toggle-login-pwd" aria-controls="login-password" aria-pressed="false">Hiện</button>
+        </div>
+        <button id="login-submit" class="submit-btn" type="submit">Đăng nhập vào CRM</button>
+        <p id="login-status" class="status-msg" role="status" hidden></p>
+      </form>
+
+      <form id="pw-activate-form" autocomplete="off" hidden>
+        <h2>Kích hoạt & đặt mật khẩu</h2>
+        <p>Dùng mã kích hoạt 24 giờ do Admin Root cấp để kích hoạt tài khoản và tạo mật khẩu đăng nhập riêng.</p>
+        <label for="act-username">Tên đăng nhập IDS</label>
+        <input id="act-username" type="text" required maxlength="40" placeholder="Ví dụ: salerep01" autocapitalize="none" spellcheck="false">
+        <label for="act-fullname">Họ và tên (tùy chọn)</label>
+        <input id="act-fullname" type="text" maxlength="120" placeholder="Ví dụ: Trần Minh Tuấn">
+        <label for="act-code">Mã kích hoạt một lần</label>
+        <input id="act-code" type="text" required maxlength="96" placeholder="XXXX-XXXX-XXXX-..." autocapitalize="characters" spellcheck="false">
+        <label for="act-password">Mật khẩu mới (ít nhất 8 ký tự)</label>
+        <input id="act-password" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+        <button id="act-submit" class="submit-btn" type="submit">Kích hoạt và đăng nhập</button>
+        <p id="act-status" class="status-msg" role="status" hidden></p>
+      </form>
+
+      <div class="gateway-alt" id="gateway-alt" hidden>
+        Hoặc <a id="gateway-link" target="_top" href="/signin-with-chatgpt?return_to=%2Flogin">đăng nhập qua cổng ChatGPT Sites</a> nếu triển khai trên miền nội bộ ChatGPT.
+      </div>
+    </section>
+
+    <div class="grid" id="role-grid" aria-label="Không gian làm việc theo vai trò">
+      <article class="card" data-role="sale" data-sample="salerep01"><h2>Sale</h2><span class="alias-tag">Tài khoản mẫu · salerep01</span><p>Chăm sóc khách phụ trách, ghi nhận lượt ghé và gửi đề xuất mở điểm.</p><a class="action secondary" href="../sale/" data-pick-role="sale">Chọn vai trò Sale</a></article>
+      <article class="card" data-role="supervisor" data-sample="giamsat01"><h2>Giám sát</h2><span class="alias-tag">Tài khoản · giamsat01</span><p>Theo dõi hoạt động của đội Sale, xem hình ảnh và duyệt đề xuất mở điểm.</p><a class="action secondary" href="../supervisor/" data-pick-role="supervisor">Chọn vai trò Giám sát</a></article>
+      <article class="card" data-role="director" data-sample="giamdoc01"><h2>Giám đốc</h2><span class="alias-tag">Tài khoản · giamdoc01</span><p>Xem kết quả PCO, tuổi nợ toàn đội, báo cáo từng khách hàng và duyệt mở điểm.</p><a class="action secondary" href="../director/" data-pick-role="director">Chọn vai trò Giám đốc</a></article>
+      <article class="card" data-role="saleadmin" data-sample="saleadmin01"><h2>Sale Admin</h2><span class="alias-tag">Tài khoản · saleadmin01</span><p>Quản lý dữ liệu khách hàng, nhập Excel mua hàng & công nợ, tổng hợp PCO.</p><a class="action secondary" href="../admin/" data-pick-role="saleadmin">Chọn vai trò Sale Admin</a></article>
+      <article class="card" data-role="root" data-sample="adminroot"><h2>Admin Root</h2><span class="alias-tag">Tài khoản · adminroot</span><p>Quản lý nhân sự, đặt mật khẩu/cấp mã kích hoạt và truy cập mọi khu vực.</p><a class="action secondary" href="../accounts/" data-pick-role="root">Chọn vai trò Admin Root</a></article>
+    </div>
+  </div>
+
+  <p id="help" class="help">Chọn một thẻ vai trò bên phải để điền nhanh gợi ý tài khoản, hoặc đăng nhập bằng tên tài khoản IDS của bạn.</p>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <noscript><p class="notice">Bật JavaScript để đăng nhập và mở các chức năng IDS CRM.</p></noscript>
+</main>
+<script>
+'use strict';
+(() => {
+ const nativeFetch = window.fetch.bind(window);
+ const p = new URLSearchParams(location.search);
+ if (p.has('api')) {
+  const v = (p.get('api') || '').trim().replace(/\/$/, '');
+  try { if (!v || v === 'reset') localStorage.removeItem('ids-crm-api-origin'); else if (/^https?:\/\//i.test(v)) localStorage.setItem('ids-crm-api-origin', v); } catch {}
+ }
+ let apiOrigin = '';
+ try { apiOrigin = localStorage.getItem('ids-crm-api-origin') || ''; } catch {}
+ window.idsApiUrl = path => (apiOrigin && path.startsWith('/')) ? apiOrigin + path : path;
+ if (apiOrigin && apiOrigin !== location.origin) {
+  window.fetch = (input, init = {}) => {
+   const raw = typeof input === 'string' ? input : input.url;
+   const u = new URL(raw, location.href);
+   if (u.origin === location.origin && (u.pathname.startsWith('/api/') || u.pathname.startsWith('/templates/'))) {
+    const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+    try { const t = sessionStorage.getItem('ids-crm-auth-token'); if (t && !headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + t); } catch {}
+    return nativeFetch(apiOrigin + u.pathname + u.search, { ...init, headers, mode: 'cors' });
+   }
+   return nativeFetch(input, init);
+  };
+ }
+})();
+const roles={sale:'Sale',supervisor:'Giám sát',director:'Giám đốc',saleadmin:'Sale Admin',root:'Admin Root'};
+const paths={sale:'../sale/',supervisor:'../supervisor/',director:'../director/',saleadmin:'../admin/',root:'../accounts/'};
+const samples={sale:'salerep01',supervisor:'giamsat01',director:'giamdoc01',saleadmin:'saleadmin01',root:'adminroot'};
+const byId=id=>document.getElementById(id);
+const cleanEmail=e=>(e&&!/@(example\.invalid|ids\.local)$/i.test(e))?e:'';
+const params=new URLSearchParams(location.search);
+const rawRet=params.get('return_to')||''; const retMap={'/sale':'../sale/','/supervisor':'../supervisor/','/director':'../director/','/admin':'../admin/','/accounts':'../accounts/'}; let preferredReturn=retMap[rawRet]||rawRet;
+if(!Object.values(paths).includes(preferredReturn))preferredReturn='';
+let isAuthenticated=false;
+
+function setTab(mode){
+ const login=mode==='login';
+ byId('tab-login').setAttribute('aria-selected',String(login));
+ byId('tab-activate').setAttribute('aria-selected',String(!login));
+ byId('login-form').hidden=!login;
+ byId('pw-activate-form').hidden=login;
+}
+byId('tab-login').onclick=()=>setTab('login');
+byId('tab-activate').onclick=()=>setTab('activate');
+
+byId('toggle-login-pwd').onclick=()=>{
+ const input=byId('login-password');
+ const show=input.type==='password';
+ input.type=show?'text':'password';
+ byId('toggle-login-pwd').textContent=show?'Ẩn':'Hiện';
+ byId('toggle-login-pwd').setAttribute('aria-pressed',String(show));
+};
+
+function selectRoleCard(roleKey){
+ if(isAuthenticated)return;
+ preferredReturn=paths[roleKey]||'';
+ for(const c of document.querySelectorAll('[data-role]'))c.classList.toggle('active',c.dataset.role===roleKey);
+ setTab('login');
+ if(!byId('login-username').value||Object.values(samples).includes(byId('login-username').value)){
+  byId('login-username').value=samples[roleKey]||'';
+ }
+ byId('login-target-hint').textContent='Đăng nhập để mở không gian '+roles[roleKey]+'.';
+ (byId('login-username').value?byId('login-password'):byId('login-username')).focus();
+}
+
+document.addEventListener('click',e=>{
+ const pick=e.target.closest('[data-pick-role]');
+ if(!pick||isAuthenticated)return;
+ e.preventDefault();
+ selectRoleCard(pick.dataset.pickRole);
+});
+
+function saveTokenAndGo(token,role){
+ if(token){try{sessionStorage.setItem('ids-crm-auth-token',token)}catch{}}
+ const target=(preferredReturn && (role==='root' || preferredReturn===paths[role] || (['director','supervisor'].includes(role)&&['/director','/supervisor'].includes(preferredReturn))))
+  ? preferredReturn
+  : (paths[role]||'../login/');
+ location.replace(target);
+}
+
+async function showAccount(){
+ const error=byId('notice');error.hidden=true;
+ try{
+  const res=await fetch('/api/session',{cache:'no-store'});
+  if(!res.ok)throw new Error();
+  const session=await res.json();
+  if(session.chatgptGatewayMode){
+   byId('gateway-alt').hidden=false;
+   if(preferredReturn)byId('gateway-link').href='/signin-with-chatgpt?return_to='+encodeURIComponent(preferredReturn);
+  }
+  if(!session.authenticated){
+   byId('bootstrap-box').hidden=!session.needsBootstrap;
+   if(preferredReturn){
+    const rk=Object.keys(paths).find(k=>paths[k]===preferredReturn);
+    if(rk)selectRoleCard(rk);
+   }
+   return;
+  }
+  isAuthenticated=true;
+  byId('session-tools').hidden=false;
+  byId('identity').textContent=[session.fullName,session.username,cleanEmail(session.email)].filter(Boolean).join(' · ');
+  const logoutForm=byId('logout-form');
+  if(session.authSource==='chatgpt')logoutForm.action='/signout-with-chatgpt?return_to=%2Flogin';
+  else{
+   logoutForm.action='/api/auth/logout';
+   logoutForm.onsubmit=()=>{try{sessionStorage.removeItem('ids-crm-auth-token')}catch{}};
+  }
+  byId('account').hidden=false;
+  byId('standalone-panel').hidden=true;
+  byId('bootstrap-box').hidden=true;
+  byId('auth-layout').style.gridTemplateColumns='1fr';
+
+  const role=session.role;
+  const roleText=roles[role];
+  const alias=session.username||'';
+  const roleForPath=Object.keys(paths).find(key=>location.pathname.replace(/\/$/,'')===paths[key]);
+  const allowed=key=>key===role||role==='root';
+  const canUsePage=allowed(roleForPath)||(['director','supervisor'].includes(role)&&['director','supervisor'].includes(roleForPath));
+
+  byId('page-title').textContent=roleText?'Không gian làm việc':'Liên kết tài khoản IDS';
+  byId('intro-text').textContent=roleText?'Chọn khu vực làm việc được cấp cho tài khoản của bạn.':'Nhập mã kích hoạt do Admin Root cung cấp để liên kết tài khoản.';
+  byId('account-text').textContent=roleText?(alias?'Tên đăng nhập: '+alias+' · ':'')+'Quyền hiện tại: '+roleText+(role==='sale'&&session.rep?' · Mã Sale '+session.rep:'')+'.':'Đã xác thực tài khoản '+cleanEmail(session.email)+'.';
+
+  const suspended=Boolean(alias&&!roleText);
+  byId('chatgpt-activation').hidden=Boolean(roleText)||suspended||session.authSource!=='chatgpt';
+  if(suspended){
+   byId('page-title').textContent='Tài khoản đang tạm ngừng';
+   byId('intro-text').textContent='Liên hệ Admin Root để kiểm tra quyền truy cập.';
+   byId('account-text').textContent='Tên đăng nhập: '+alias;
+   byId('help').hidden=true;
+  }
+  if(roleForPath&&!canUsePage&&roleText){
+    byId('account-text').append(document.createTextNode(' Tài khoản này chưa có quyền mở '+roles[roleForPath]+'. '));
+    const link=document.createElement('a');link.href=paths[role];link.textContent='Mở trang '+roleText;byId('account-text').append(link);
+  }
+  for(const card of document.querySelectorAll('[data-role]')){
+   const key=card.dataset.role;const action=card.querySelector('a');
+   const caption=card.querySelector('.alias-tag');
+   action.removeAttribute('data-pick-role');
+   action.classList.remove('secondary');
+   if(roleText&&!allowed(key)){card.hidden=true;continue;}
+   if(role==='root'&&key==='supervisor'){card.hidden=true;continue;}
+   if(role==='root'&&key==='director')card.querySelector('h2').textContent='Giám sát và Giám đốc';
+   if(role===key&&alias)caption.textContent='Tài khoản của bạn: '+alias;else caption.hidden=true;
+   if(allowed(key)){action.href=paths[key];action.textContent=key==='root'?'Quản lý tài khoản':role==='root'&&key==='director'?'Mở báo cáo và duyệt điểm':'Mở trang '+roles[key];card.classList.add('active');}
+   else{card.hidden=true;}
+  }
+  if(roleText)byId('help').hidden=true;
+ }catch{
+  error.hidden=false;error.textContent='Chưa kiểm tra được phiên đăng nhập. ';
+  const retry=document.createElement('button');retry.type='button';retry.className='retry';retry.textContent='Thử lại';retry.addEventListener('click',()=>location.reload());error.append(retry);
+ }
+}
+
+byId('bootstrap-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const btn=byId('boot-submit'),msg=byId('boot-status');
+ if(btn.disabled)return;
+ btn.disabled=true;msg.hidden=false;msg.className='status-msg';msg.textContent='Đang khởi tạo Admin Root…';
+ try{
+  const res=await fetch('/api/auth/bootstrap',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:byId('boot-name').value.trim(),password:byId('boot-pwd').value})});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||!data.ok)throw Error(data.error||'Không thể khởi tạo Admin Root.');
+  msg.textContent='Đã khởi tạo thành công. Đang mở trang Quản lý tài khoản…';
+  saveTokenAndGo(data.token,'root');
+ }catch(err){msg.className='status-msg error';msg.textContent=err.message;btn.disabled=false;}
+});
+
+byId('login-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const btn=byId('login-submit'),msg=byId('login-status');
+ if(btn.disabled)return;
+ btn.disabled=true;msg.hidden=false;msg.className='status-msg';msg.textContent='Đang đăng nhập…';
+ try{
+  const res=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:byId('login-username').value.trim().toLowerCase(),password:byId('login-password').value})});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||!data.ok)throw Error(data.error||'Tên đăng nhập hoặc mật khẩu chưa đúng.');
+  msg.textContent='Đăng nhập thành công. Đang chuyển trang…';
+  saveTokenAndGo(data.token,data.role);
+ }catch(err){msg.className='status-msg error';msg.textContent=err.message;btn.disabled=false;}
+});
+
+byId('pw-activate-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const btn=byId('act-submit'),msg=byId('act-status');
+ if(btn.disabled)return;
+ btn.disabled=true;msg.hidden=false;msg.className='status-msg';msg.textContent='Đang kích hoạt tài khoản…';
+ try{
+  const payload={
+   username:byId('act-username').value.trim().toLowerCase(),
+   code:byId('act-code').value.trim(),
+   password:byId('act-password').value
+  };
+  const fn=byId('act-fullname').value.trim();
+  if(fn)payload.fullName=fn;
+  const res=await fetch('/api/auth/activate-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||!data.ok)throw Error(data.error||'Chưa kích hoạt được tài khoản. Kiểm tra lại tên đăng nhập và mã kích hoạt.');
+  msg.textContent='Đã kích hoạt và lưu mật khẩu. Đang mở trang làm việc…';
+  saveTokenAndGo(data.token,data.role);
+ }catch(err){msg.className='status-msg error';msg.textContent=err.message;btn.disabled=false;}
+});
+
+byId('cgpt-activate-form').addEventListener('submit',async event=>{
+ event.preventDefault();const button=byId('cgpt-submit');if(button.disabled)return;
+ const name=byId('cgpt-username').value.trim().toLowerCase(),code=byId('cgpt-code').value.trim();
+ const msg=byId('cgpt-status');msg.hidden=false;msg.className='status-msg';msg.textContent='Đang kích hoạt…';button.disabled=true;
+ try{
+  const result=await fetch('/api/activate',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:name,code})});
+  const data=await result.json().catch(()=>({}));
+  if(!result.ok||!data.ok||!Object.hasOwn(paths,data.role))throw Error(typeof data.error==='string'?data.error:'Chưa kích hoạt được tài khoản.');
+  msg.textContent='Đã kích hoạt. Đang mở trang làm việc…';location.replace(paths[data.role]);
+ }catch(err){msg.className='status-msg error';msg.textContent=err.message;button.disabled=false;}
+ finally{byId('cgpt-code').value='';}
+});
+showAccount();
+</script>
+</body></html>

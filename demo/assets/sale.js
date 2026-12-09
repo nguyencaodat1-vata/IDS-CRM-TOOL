@@ -129,7 +129,7 @@ async function request(path,options={}) {
   catch { throw Error('Chưa kết nối được máy chủ. Vui lòng thử lại.'); }
   if(response.status===401||(response.status===403&&path.startsWith('/api/state'))) {
     sessionEnded();
-    if(!document.documentElement.dataset.demo)location.replace('/login');
+    if(!document.documentElement.dataset.demo)location.replace('../login/');
     throw Error('Phiên làm việc hoặc quyền truy cập đã thay đổi.');
   }
   let result;
@@ -150,7 +150,7 @@ async function load() {
     if(ticket!==latestLoad)return;
     if(!['sale','root'].includes(state.role)){
       sessionEnded();
-      if(!document.documentElement.dataset.demo)location.replace('/login');
+      if(!document.documentElement.dataset.demo)location.replace('../login/');
       return;
     }
     session={email:state.email,rep:state.rep,username:state.username,role:state.role,fullName:state.fullName,authSource:state.authSource||''};

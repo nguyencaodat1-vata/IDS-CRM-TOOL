@@ -827,7 +827,7 @@ function editRecord(kind,id,create,preset){
 }
 async function api(url,opts={}){
  let res;try{res=await fetch(url,{...opts,cache:'no-store'})}catch{throw Error('Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')}
- if(res.status===401&&!document.documentElement.dataset.demo){location.replace('/login');throw Error('Phiên đăng nhập đã hết hạn.');}
+ if(res.status===401&&!document.documentElement.dataset.demo){location.replace('../login/');throw Error('Phiên đăng nhập đã hết hạn.');}
  let result;try{result=await res.json()}catch{throw Error('Phiên đăng nhập hoặc kết nối đã gián đoạn. Vui lòng tải lại trang.')}
  if(!res.ok){const error=Error(result.error||'Chưa hoàn tất yêu cầu.');error.status=res.status;error.result=result;throw error}return result;
 }

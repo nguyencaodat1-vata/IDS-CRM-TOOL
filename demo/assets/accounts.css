@@ -25,9 +25,9 @@ button:focus-visible,output:focus-visible{outline:3px solid #d59631;outline-offs
 
 
 .demo-scope{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .9rem;padding:.42rem clamp(1rem,3vw,2.5rem);background:#e6f2eb;color:#285343;border-bottom:1px solid #c9ddd3;font:600 .88rem/1.4 system-ui,sans-serif;letter-spacing:.01em}
-.demo-scope button{appearance:none;background:transparent;border:0;min-height:0;padding:.28rem .05rem;font:inherit;color:#205641;cursor:pointer;text-decoration:underline;text-underline-offset:.17em}
-.demo-scope button:focus-visible{outline:2px solid #276746}
+.demo-scope button,.demo-scope a.scope-link{appearance:none;background:transparent;border:0;min-height:0;padding:.28rem .05rem;font:inherit;color:#205641;cursor:pointer;text-decoration:underline;text-underline-offset:.17em}
+.demo-scope button:focus-visible,.demo-scope a.scope-link:focus-visible{outline:2px solid #276746}
 .demo-scope [hidden]{display:none!important}
 .demo-scope input[data-invite]{width:min(100%,34rem);padding:.45rem;font-size:1rem}
-.demo-scope [data-team-status]:empty{display:none}
-@media print{.demo-scope{padding:.25rem 0;background:none;border:0}.demo-scope button,.demo-scope input,.demo-scope [data-team-status]{display:none}}
+.demo-scope [data-team-status]:empty,.demo-scope [data-storage-status]:empty{display:none}
+@media print{.demo-scope{padding:.25rem 0;background:none;border:0}.demo-scope button,.demo-scope a.scope-link,.demo-scope input,.demo-scope [data-team-status],.demo-scope [data-storage-status]{display:none}}
