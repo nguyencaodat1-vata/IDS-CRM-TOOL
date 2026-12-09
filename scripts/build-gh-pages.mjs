@@ -9,13 +9,16 @@ const outDir = path.resolve(rootDir, process.argv[2] || 'dist-pages');
 const staticDir = path.join(rootDir, 'demo-static');
 const uiDir = path.join(rootDir, 'ui');
 
-// Use esbuild installed in node_modules (via vite/wrangler)
 const esbuild = await import('esbuild');
 
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(path.join(outDir, 'demo/assets'), { recursive: true });
 fs.mkdirSync(path.join(outDir, 'demo/runtime'), { recursive: true });
 fs.mkdirSync(path.join(outDir, 'demo/templates'), { recursive: true });
+fs.mkdirSync(path.join(outDir, 'app/assets'), { recursive: true });
+fs.mkdirSync(path.join(outDir, 'app/runtime'), { recursive: true });
+fs.mkdirSync(path.join(outDir, 'app/templates'), { recursive: true });
+fs.mkdirSync(path.join(outDir, 'app/login'), { recursive: true });
 
 function readStaticAsset(relStatic, ghPagesRel) {
   const localFile = path.join(staticDir, relStatic);
@@ -45,7 +48,7 @@ fs.writeFileSync(path.join(outDir, 'demo/demo.css'), readStaticAsset('demo.css',
 fs.writeFileSync(path.join(outDir, 'demo/app.js'), readStaticAsset('app.js', 'demo/app.js'));
 fs.writeFileSync(path.join(outDir, 'demo/assets/login.js'), readStaticAsset('assets/login.js', 'demo/assets/login.js'));
 
-// 2. Static runtime files (changed overrides in demo-static/runtime, unchanged assets from origin/gh-pages)
+// 2. Static runtime files for /demo/ and /app/
 const runtimeAssets = [
   'client.js',
   'database.js',
@@ -67,7 +70,51 @@ for (const file of runtimeAssets) {
   fs.writeFileSync(path.join(outDir, 'demo/runtime', file), content);
 }
 
-// 3. Bundle real TypeScript backend into demo/runtime/backend.js
+for (const sharedFile of ['sql-wasm.js', 'sql-wasm.wasm', 'sql-js-LICENSE.txt', 'zod-LICENSE.txt']) {
+  fs.copyFileSync(path.join(outDir, 'demo/runtime', sharedFile), path.join(outDir, 'app/runtime', sharedFile));
+}
+fs.writeFileSync(
+  path.join(outDir, 'app/runtime/app-client.js'),
+  fs.readFileSync(path.join(staticDir, 'runtime/app-client.js'))
+);
+
+// Build dedicated IndexedDB SQLite storage module for production /app/ (isolated from demo)
+const rawDemoDbJs = fs.readFileSync(path.join(outDir, 'demo/runtime/database.js'), 'utf8');
+const prodDbJs =
+  rawDemoDbJs
+    .replace("'ids-crm-public-demo-v3'", "'ids-crm-production-v1'")
+    .replace(
+      "const schema = 'CREATE TABLE crm_records(kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, version INTEGER NOT NULL, PRIMARY KEY(kind,id))';",
+      "const schema = 'CREATE TABLE IF NOT EXISTS crm_records(kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, version INTEGER NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS crm_blobs(key TEXT PRIMARY KEY NOT NULL, body TEXT NOT NULL, updated_at TEXT NOT NULL);';"
+    )
+    .replace('if (!snapshot) sql.run(schema);', 'sql.run(schema);')
+    .replace('export function withDemoDatabase(', 'export function withProductionDatabase(') +
+  `
+export async function exportProductionSnapshot() {
+  if (!enginePromise) {
+    enginePromise = initSqlJs({ locateFile: name => new URL(name, import.meta.url).href });
+  }
+  const [SQL, store] = await Promise.all([enginePromise, repository()]);
+  const prior = await readItem(store, 'database', key);
+  if (prior?.snapshot) return prior.snapshot;
+  const sql = new SQL.Database();
+  try {
+    sql.run(schema);
+    return sql.export();
+  } finally {
+    sql.close();
+  }
+}
+
+export async function importProductionSnapshot(bytes) {
+  const store = await repository();
+  const prior = await readItem(store, 'database', key);
+  await persist(store, prior?.revision || 0, bytes, new Map());
+}
+`;
+fs.writeFileSync(path.join(outDir, 'app/runtime/app-database.js'), prodDbJs);
+
+// 3. Bundle real TypeScript backend into demo/runtime/backend.js AND app/runtime/standalone.js
 await esbuild.build({
   entryPoints: [path.join(rootDir, 'app/demo-backend-entry.ts')],
   bundle: true,
@@ -77,6 +124,61 @@ await esbuild.build({
   outfile: path.join(outDir, 'demo/runtime/backend.js'),
   banner: {
     js: '/* IDS CRM demo: compiled directly from production TypeScript business operations. Includes Zod (MIT; see zod-LICENSE.txt). */'
+  }
+});
+
+const browserCfPlugin = {
+  name: 'browser-cf-workers-shim',
+  setup(build) {
+    build.onResolve({ filter: /^cloudflare:workers$/ }, () => ({
+      path: 'cloudflare:workers',
+      namespace: 'cf-browser'
+    }));
+    build.onLoad({ filter: /.*/, namespace: 'cf-browser' }, () => ({
+      contents: `
+        let activeEnv = {};
+        export function __setActiveEnv(next) { activeEnv = next || {}; }
+        export const env = new Proxy({}, {
+          get(_, prop) { return activeEnv?.[prop]; },
+          set(_, prop, val) { if (activeEnv) activeEnv[prop] = val; return true; }
+        });
+      `,
+      loader: 'js'
+    }));
+    build.onResolve({ filter: /\?raw$/ }, args => ({
+      path: path.resolve(args.resolveDir, args.path.slice(0, -4)),
+      namespace: 'raw-text'
+    }));
+    build.onLoad({ filter: /.*/, namespace: 'raw-text' }, args => ({
+      contents: `export default ${JSON.stringify(fs.readFileSync(args.path, 'utf8'))};`,
+      loader: 'js'
+    }));
+  }
+};
+
+await esbuild.build({
+  stdin: {
+    contents: `
+      import { __setActiveEnv } from 'cloudflare:workers';
+      import worker from './worker/standalone';
+      export async function dispatchStandalone(request, runtimeEnv) {
+        __setActiveEnv(runtimeEnv);
+        return worker.fetch(request, runtimeEnv);
+      }
+    `,
+    resolveDir: rootDir,
+    sourcefile: 'standalone-browser-entry.ts',
+    loader: 'ts'
+  },
+  bundle: true,
+  format: 'esm',
+  target: 'es2022',
+  minify: true,
+  define: { 'import.meta.env.DEV': 'false' },
+  plugins: [browserCfPlugin],
+  outfile: path.join(outDir, 'app/runtime/standalone.js'),
+  banner: {
+    js: '/* IDS CRM standalone production engine compiled from worker/standalone.ts */'
   }
 });
 
@@ -90,18 +192,20 @@ const tplBundle = await esbuild.build({
 });
 const tplModuleUrl = 'data:text/javascript;base64,' + Buffer.from(tplBundle.outputFiles[0].text, 'utf8').toString('base64');
 const { purchaseTemplate, debtTemplate } = await import(tplModuleUrl);
-fs.writeFileSync(path.join(outDir, 'demo/templates/mua-hang.xlsx'), Buffer.from(purchaseTemplate, 'base64'));
-fs.writeFileSync(path.join(outDir, 'demo/templates/cong-no.xlsx'), Buffer.from(debtTemplate, 'base64'));
+for (const sub of ['demo/templates', 'app/templates']) {
+  fs.writeFileSync(path.join(outDir, sub, 'mua-hang.xlsx'), Buffer.from(purchaseTemplate, 'base64'));
+  fs.writeFileSync(path.join(outDir, sub, 'cong-no.xlsx'), Buffer.from(debtTemplate, 'base64'));
+}
 
-// Demo scope banner shared across all 5 workspaces
+// Scope banners for /demo/ and /app/
 const demoScopeCss = `
 .demo-scope{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .9rem;padding:.42rem clamp(1rem,3vw,2.5rem);background:#e6f2eb;color:#285343;border-bottom:1px solid #c9ddd3;font:600 .88rem/1.4 system-ui,sans-serif;letter-spacing:.01em}
-.demo-scope button{appearance:none;background:transparent;border:0;min-height:0;padding:.28rem .05rem;font:inherit;color:#205641;cursor:pointer;text-decoration:underline;text-underline-offset:.17em}
-.demo-scope button:focus-visible{outline:2px solid #276746}
+.demo-scope button,.demo-scope a.scope-link{appearance:none;background:transparent;border:0;min-height:0;padding:.28rem .05rem;font:inherit;color:#205641;cursor:pointer;text-decoration:underline;text-underline-offset:.17em}
+.demo-scope button:focus-visible,.demo-scope a.scope-link:focus-visible{outline:2px solid #276746}
 .demo-scope [hidden]{display:none!important}
 .demo-scope input[data-invite]{width:min(100%,34rem);padding:.45rem;font-size:1rem}
-.demo-scope [data-team-status]:empty{display:none}
-@media print{.demo-scope{padding:.25rem 0;background:none;border:0}.demo-scope button,.demo-scope input,.demo-scope [data-team-status]{display:none}}
+.demo-scope [data-team-status]:empty,.demo-scope [data-storage-status]:empty{display:none}
+@media print{.demo-scope{padding:.25rem 0;background:none;border:0}.demo-scope button,.demo-scope a.scope-link,.demo-scope input,.demo-scope [data-team-status],.demo-scope [data-storage-status]{display:none}}
 `;
 const demoScopeBar = `<div class="demo-scope" data-demo-scope aria-label="Phạm vi dữ liệu">
 <span data-mode>Dữ liệu CRM mẫu</span>
@@ -110,7 +214,17 @@ const demoScopeBar = `<div class="demo-scope" data-demo-scope aria-label="Phạm
 <span data-team-status role="status"></span>
 </div>`;
 
+const appStorageBar = `<div class="demo-scope" data-app-storage-bar aria-label="Máy chủ dữ liệu IDS CRM">
+<span data-storage-label>Máy chủ IDS CRM chính thức · Cơ sở dữ liệu SQLite bền vững</span>
+<button type="button" data-export-sqlite>Sao lưu (.sqlite)</button>
+<button type="button" data-import-sqlite>Khôi phục (.sqlite)</button>
+<input type="file" data-sqlite-input accept=".sqlite,.db,application/vnd.sqlite3,application/octet-stream" hidden>
+<a class="scope-link" href="../../#ket-noi-may-chu">Cấu hình máy chủ</a>
+<span data-storage-status role="status"></span>
+</div>`;
+
 const demoSeedRaw = readStaticAsset('runtime/seed.json', 'demo/runtime/seed.json').toString('utf8').trim();
+const prodSeedRaw = fs.readFileSync(path.join(uiDir, 'seed.json'), 'utf8').trim();
 const proposalPhotos = fs.readFileSync(path.join(uiDir, 'proposal-photos.js'), 'utf8');
 const operationsCss = fs.readFileSync(path.join(uiDir, 'operations.css'), 'utf8');
 const operationsJs = fs.readFileSync(path.join(uiDir, 'operations.js'), 'utf8');
@@ -136,6 +250,18 @@ function rewriteDemoLinks(html) {
     );
 }
 
+function rewriteAppLinks(html) {
+  return html
+    .replaceAll('href="/"', 'href="../../"')
+    .replaceAll('href="/login"', 'href="../login/"')
+    .replaceAll('href="/accounts"', 'href="../accounts/"')
+    .replaceAll('href="/sale"', 'href="../sale/"')
+    .replaceAll('href="/director#proposals"', 'href="../director/#proposals"')
+    .replaceAll('href="/director"', 'href="../director/"')
+    .replaceAll('href="/supervisor"', 'href="../supervisor/"')
+    .replaceAll('href="/admin"', 'href="../admin/"');
+}
+
 // 5. Build Dashboard workspaces (director, supervisor, admin) from ui/index.html
 const indexHtml = fs.readFileSync(path.join(uiDir, 'index.html'), 'utf8');
 const styleMatch = /<style>([\s\S]*?)<\/style>/.exec(indexHtml);
@@ -144,6 +270,7 @@ if (!styleMatch || !scriptMatch) throw new Error('Could not extract style/script
 
 const dashboardCss = styleMatch[1].replace('/* IDS_CSS */', () => operationsCss) + '\n' + demoScopeCss;
 fs.writeFileSync(path.join(outDir, 'demo/assets/dashboard.css'), dashboardCss);
+fs.writeFileSync(path.join(outDir, 'app/assets/dashboard.css'), dashboardCss);
 
 const dashboardJs = scriptMatch[1]
   .replace('/* IDS_PROPOSAL_PHOTOS */', () => proposalPhotos)
@@ -151,8 +278,10 @@ const dashboardJs = scriptMatch[1]
   .replace('/* IDS_COMMERCE_REPORT */', () => commerceReportJs)
   .replace('/* IDS_EXCEL */', () => commerceExcelJs)
   .replace('/* IDS_COMMERCE_ADMIN */', () => commerceAdminJs)
-  .replace("location.replace('/admin')", "location.replace('../admin/')");
+  .replaceAll("location.replace('/admin')", "location.replace('../admin/')")
+  .replaceAll("location.replace('/login')", "location.replace('../login/')");
 fs.writeFileSync(path.join(outDir, 'demo/assets/dashboard.js'), dashboardJs);
+fs.writeFileSync(path.join(outDir, 'app/assets/dashboard.js'), dashboardJs);
 
 const titles = {
   director: 'IDS | Báo cáo điều hành · Giám đốc',
@@ -171,19 +300,35 @@ for (const ws of ['director', 'supervisor', 'admin']) {
     .replace(/<script>'use strict';[\s\S]*?<\/script>/, '<script src="../assets/dashboard.js"></script>');
   doc = rewriteDemoLinks(doc);
   fs.writeFileSync(path.join(outDir, 'demo', ws, 'index.html'), doc);
+
+  fs.mkdirSync(path.join(outDir, 'app', ws), { recursive: true });
+  let appDoc = indexHtml
+    .replace('<html lang="vi">', `<html lang="vi" data-workspace="${ws}">`)
+    .replace(/<title>.*?<\/title>/, `<title>${titles[ws]}</title>`)
+    .replace(/<style>[\s\S]*?<\/style>/, '<link rel="stylesheet" href="../assets/dashboard.css"><meta name="referrer" content="no-referrer"><script src="../runtime/app-client.js"></script>')
+    .replace('</header>', '</header>' + appStorageBar)
+    .replace('__IDS_SEED__', () => JSON.stringify(JSON.parse(prodSeedRaw)))
+    .replace(/<script>'use strict';[\s\S]*?<\/script>/, '<script src="../assets/dashboard.js"></script>');
+  appDoc = rewriteAppLinks(appDoc);
+  fs.writeFileSync(path.join(outDir, 'app', ws, 'index.html'), appDoc);
 }
 
-// 6. Build Sale workspace (demo/sale/) from ui/sale.html
+// 6. Build Sale workspace (demo/sale/ and app/sale/) from ui/sale.html
 const saleHtml = fs.readFileSync(path.join(uiDir, 'sale.html'), 'utf8');
 const saleStyle = /<style>([\s\S]*?)<\/style>/.exec(saleHtml);
 const saleScript = /<script>\s*'use strict';([\s\S]*?)<\/script>/.exec(saleHtml);
 if (!saleStyle || !saleScript) throw new Error('Could not extract style/script from ui/sale.html');
 
-fs.writeFileSync(path.join(outDir, 'demo/assets/sale.css'), saleStyle[1] + '\n' + demoScopeCss);
-fs.writeFileSync(
-  path.join(outDir, 'demo/assets/sale.js'),
-  "'use strict';\n" + saleScript[1].replace('/* IDS_PROPOSAL_PHOTOS */', () => proposalPhotos)
-);
+const saleCssCombined = saleStyle[1] + '\n' + demoScopeCss;
+const saleJsCombined =
+  "'use strict';\n" +
+  saleScript[1]
+    .replace('/* IDS_PROPOSAL_PHOTOS */', () => proposalPhotos)
+    .replaceAll("location.replace('/login')", "location.replace('../login/')");
+fs.writeFileSync(path.join(outDir, 'demo/assets/sale.css'), saleCssCombined);
+fs.writeFileSync(path.join(outDir, 'demo/assets/sale.js'), saleJsCombined);
+fs.writeFileSync(path.join(outDir, 'app/assets/sale.css'), saleCssCombined);
+fs.writeFileSync(path.join(outDir, 'app/assets/sale.js'), saleJsCombined);
 
 fs.mkdirSync(path.join(outDir, 'demo/sale'), { recursive: true });
 let saleDoc = saleHtml
@@ -194,14 +339,27 @@ let saleDoc = saleHtml
 saleDoc = rewriteDemoLinks(saleDoc);
 fs.writeFileSync(path.join(outDir, 'demo/sale/index.html'), saleDoc);
 
-// 7. Build Admin Root workspace (demo/accounts/) from ui/accounts.html
+fs.mkdirSync(path.join(outDir, 'app/sale'), { recursive: true });
+let appSaleDoc = saleHtml
+  .replace('<html lang="vi">', '<html lang="vi" data-workspace="sale">')
+  .replace(/<style>[\s\S]*?<\/style>/, '<link rel="stylesheet" href="../assets/sale.css"><meta name="referrer" content="no-referrer"><script src="../runtime/app-client.js"></script>')
+  .replace('</header>', '</header>' + appStorageBar)
+  .replace(/<script>\s*'use strict';[\s\S]*?<\/script>/, '<script src="../assets/sale.js"></script>');
+appSaleDoc = rewriteAppLinks(appSaleDoc);
+fs.writeFileSync(path.join(outDir, 'app/sale/index.html'), appSaleDoc);
+
+// 7. Build Admin Root workspace (demo/accounts/ and app/accounts/) from ui/accounts.html
 const accHtml = fs.readFileSync(path.join(uiDir, 'accounts.html'), 'utf8');
 const accStyle = /<style>([\s\S]*?)<\/style>/.exec(accHtml);
 const accScript = /<script>\s*'use strict';([\s\S]*?)<\/script>/.exec(accHtml);
 if (!accStyle || !accScript) throw new Error('Could not extract style/script from ui/accounts.html');
 
-fs.writeFileSync(path.join(outDir, 'demo/assets/accounts.css'), accStyle[1] + '\n' + demoScopeCss);
-fs.writeFileSync(path.join(outDir, 'demo/assets/accounts.js'), "'use strict';\n" + accScript[1]);
+const accCssCombined = accStyle[1] + '\n' + demoScopeCss;
+const accJsCombined = "'use strict';\n" + accScript[1].replaceAll("location.replace('/login')", "location.replace('../login/')");
+fs.writeFileSync(path.join(outDir, 'demo/assets/accounts.css'), accCssCombined);
+fs.writeFileSync(path.join(outDir, 'demo/assets/accounts.js'), accJsCombined);
+fs.writeFileSync(path.join(outDir, 'app/assets/accounts.css'), accCssCombined);
+fs.writeFileSync(path.join(outDir, 'app/assets/accounts.js'), accJsCombined);
 
 fs.mkdirSync(path.join(outDir, 'demo/accounts'), { recursive: true });
 let accDoc = accHtml
@@ -212,4 +370,41 @@ let accDoc = accHtml
 accDoc = rewriteDemoLinks(accDoc);
 fs.writeFileSync(path.join(outDir, 'demo/accounts/index.html'), accDoc);
 
-console.log(`Built GitHub Pages bundle (5 demo roles + landing page) into ${outDir}`);
+fs.mkdirSync(path.join(outDir, 'app/accounts'), { recursive: true });
+let appAccDoc = accHtml
+  .replace('<html lang="vi">', '<html lang="vi" data-workspace="accounts">')
+  .replace(/<style>[\s\S]*?<\/style>/, '<link rel="stylesheet" href="../assets/accounts.css"><meta name="referrer" content="no-referrer"><script src="../runtime/app-client.js"></script>')
+  .replace('</header>', '</header>' + appStorageBar)
+  .replace(/<script>\s*'use strict';[\s\S]*?<\/script>/, '<script src="../assets/accounts.js"></script>');
+appAccDoc = rewriteAppLinks(appAccDoc);
+fs.writeFileSync(path.join(outDir, 'app/accounts/index.html'), appAccDoc);
+
+// 8. Build Production Login & Bootstrap page (app/login/index.html and app/index.html) from ui/login.html
+const rawLoginHtml = fs.readFileSync(path.join(uiDir, 'login.html'), 'utf8');
+let appLoginDoc = rewriteAppLinks(rawLoginHtml)
+  .replace('</style>', demoScopeCss + '\n</style>')
+  .replace('</head>', '<script src="../runtime/app-client.js"></script></head>')
+  .replace('</header>', '</header>' + appStorageBar)
+  .replace(
+    "const paths={sale:'/sale',supervisor:'/supervisor',director:'/director',saleadmin:'/admin',root:'/accounts'};",
+    "const paths={sale:'../sale/',supervisor:'../supervisor/',director:'../director/',saleadmin:'../admin/',root:'../accounts/'};"
+  )
+  .replace(
+    "let preferredReturn=params.get('return_to')||'';",
+    "const rawRet=params.get('return_to')||''; const retMap={'/sale':'../sale/','/supervisor':'../supervisor/','/director':'../director/','/admin':'../admin/','/accounts':'../accounts/'}; let preferredReturn=retMap[rawRet]||rawRet;"
+  )
+  .replace(
+    "location.replace(paths[role]||'/login');",
+    "location.replace(paths[role]||'../login/');"
+  )
+  .replace(
+    ": (paths[role]||'/login');",
+    ": (paths[role]||'../login/');"
+  );
+fs.writeFileSync(path.join(outDir, 'app/login/index.html'), appLoginDoc);
+fs.writeFileSync(
+  path.join(outDir, 'app/index.html'),
+  '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./login/"><title>IDS CRM</title><script>location.replace("./login/" + location.search + location.hash);</script></head><body></body></html>'
+);
+
+console.log(`Built GitHub Pages bundle (production /app/ + 5 demo roles + landing page) into ${outDir}`);
