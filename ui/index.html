@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>IDS | Dashboard Ban Giám đốc</title><style>:root{--ink:#172f38;--teal:#005951;--pale:#e4f3ed;--muted:#50656b;--line:#cddbd9;--canvas:#f3f6f3;--nav:#103b3d;--gold:#976000;--goldbg:#fff5df;--white:#fff;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);font-size:15px}
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>IDS | Báo cáo điều hành</title><style>:root{--ink:#172f38;--teal:#005951;--pale:#e4f3ed;--muted:#50656b;--line:#cddbd9;--canvas:#f3f6f3;--nav:#103b3d;--gold:#976000;--goldbg:#fff5df;--white:#fff;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);font-size:15px}
 *{box-sizing:border-box}body{margin:0;background:var(--canvas)}button,input,select{font:inherit}button,select,summary{cursor:pointer}a{color:inherit}.skip{position:absolute;top:-90px}.skip:focus{top:0;z-index:2;background:#fff;padding:12px}
 header{background:var(--nav);color:#fff;border-bottom:3px solid #68b29a}.headin{max-width:1280px;margin:auto;padding:0 28px;min-height:66px;display:flex;align-items:center;gap:13px}.brand{font-size:33px;font-weight:850;font-style:italic;line-height:1;text-decoration:none;letter-spacing:-2px}.brandname{font-size:14px;color:#d7e7e5;border-left:1px solid #638581;padding-left:15px}.headin nav{display:flex;align-self:stretch;margin-left:28px;gap:12px;align-items:stretch}.headin nav a{display:flex;align-items:center;padding:3px 9px 0;text-decoration:none;font-weight:650;color:#c7ded9;border-bottom:3px solid transparent;font-size:14px}.headin nav a[aria-current=page]{border-color:#8ed5b2;color:#fff}.role{margin-left:auto;font-weight:600;font-size:13px;color:#e4f0e9;white-space:nowrap}
 .workspace{max-width:1280px;margin:auto;padding:21px 28px}.view[hidden]{display:none!important}#lookup{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 16px;gap:12px}#searchForm,.searchbox,.trycodes{display:flex;align-items:center;gap:10px}#searchForm{gap:15px}#searchForm label{font-size:14px;font-weight:700;white-space:nowrap}input,select{border:1px solid #9eb5af;border-radius:6px;background:#fff;color:var(--ink);padding:8px 10px}input{width:224px}button{border:1px solid #a3bcb3;border-radius:6px;background:#fff;color:var(--teal);padding:8px 12px;font-weight:650;font-size:14px}.act{background:var(--teal);color:#fff;border-color:var(--teal);padding:8px 17px}.trycodes{gap:7px}.trycodes span{font-size:13px;color:var(--muted)}.trycodes button{border:0;text-decoration:underline;text-underline-offset:3px;font-size:13px;padding:7px 4px}.workspace button:hover{filter:brightness(.95)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #c48520;outline-offset:2px}
@@ -11,11 +11,11 @@ header{background:var(--nav);color:#fff;border-bottom:3px solid #68b29a}.headin{
 @media(max-width:620px){.headin{flex-wrap:wrap;gap:8px;min-height:80px;padding-top:8px}.headin nav{width:100%;margin:0;order:3;min-height:35px}.brandname{display:inline-block}.brand{font-size:24px}.role{margin-left:auto}.workspace{padding:10px}#lookup{display:block;padding:10px}.trycodes{margin-top:4px}#searchForm{display:block}.searchbox{margin-top:4px}.searchbox input{min-width:0;flex:1}.view{padding-top:19px}.bar,.sectiontop{align-items:flex-start;flex-wrap:wrap}.bar .actions{justify-content:flex-start}.threesections,.twocol{grid-template-columns:1fr}.cards{gap:8px}.card{padding:12px 8px}.foot{font-size:10px}.threesections>.box:last-child:nth-child(odd){grid-column:auto}.picker{flex-wrap:wrap}.control select{max-width:190px}.mini{grid-template-columns:repeat(4,minmax(0,1fr))}.field{grid-template-columns:115px 1fr}}
 @media print{@page{size:A4 landscape;margin:8mm}body{background:#fff}header,#lookup,#code-message,#startup,.foot,.actions,.control,.no-print,.skip,.picker,.pager{display:none!important}.workspace{max-width:100%;padding:0}.view{padding:0}.view[hidden]{display:none!important}.box,.card{box-shadow:none;break-inside:avoid}.view>.box,.view>.twocol,.view>.cards,.view>.threesections{margin-top:9px}.box{padding:10px}.twocol{grid-template-columns:1.2fr 1fr}.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.threesections{grid-template-columns:repeat(3,minmax(0,1fr))}.table td,.table th{padding:4px}.scroll{overflow:visible}.big{font-size:21px}.foot,.noresults button{display:none}.table .link,.table button{text-decoration:none;color:inherit}h1{font-size:25px}}
 .back-bod{font-weight:650;color:var(--teal);font-size:14px;text-underline-offset:3px;padding:10px 2px}#startup{margin:12px 0}.empty-row{text-align:center!important;color:var(--muted)}#lookup button,#lookup input,.pager button{min-height:44px}#lookup input{font-size:16px}[aria-invalid="true"]{border-color:#a34721}#code-message{margin:6px 0 0;color:#8b3819;font-size:14px}#directoryBox{scroll-margin-top:12px}#customer h1{overflow-wrap:anywhere}
+.session-panel button.panel-btn{width:100%;margin-top:.45rem;text-align:center}
 @media(max-width:620px){.bar .actions button{min-height:44px}.control select,.picker select{min-height:44px;font-size:16px}.picker select{max-width:100%}}
 /* IDS_CSS */
 @media(max-width:920px){.headin #workNav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.headin #workNav{grid-template-columns:repeat(2,minmax(0,1fr))}.headin #workNav a{font-size:.94rem}}
-
 </style></head>
 <body><a class="skip" href="#main">Đến nội dung</a>
 <header>
@@ -23,10 +23,10 @@ header{background:var(--nav);color:#fff;border-bottom:3px solid #68b29a}.headin{
   <a class="brand" href="/" aria-label="Trang làm việc IDS">IDS</a>
   <div class="brand-block"><span class="brandline">Quản lý bán hàng</span><span class="brandname" id="brandName">IDS CRM</span></div>
   <nav id="workNav" aria-label="Điều hành kinh doanh">
-   <a id="navBod" href="/director#bod">Báo cáo điều hành</a>
-   <a id="navProposals" href="/director#proposals">Duyệt mở điểm</a>
-   <a id="navCare" href="/director#care">Chăm sóc khách hàng</a>
-   <a id="navCus" href="/director#customer">Tra cứu khách hàng</a>
+   <a id="navBod" href="#bod">Báo cáo điều hành</a>
+   <a id="navProposals" href="#proposals">Duyệt mở điểm</a>
+   <a id="navCare" href="#care">Chăm sóc khách hàng</a>
+   <a id="navCus" href="#customer">Tra cứu khách hàng</a>
   </nav>
   <a class="portal-link" id="accountsLink" href="/accounts" hidden>Tài khoản nhân sự</a>
   <details class="session-menu">
@@ -38,17 +38,44 @@ header{background:var(--nav);color:#fff;border-bottom:3px solid #68b29a}.headin{
     <a id="navAdmin" href="/admin" hidden>Không gian Sale Admin</a>
     <a id="workLink" href="/director" hidden>Báo cáo điều hành</a>
     <a href="/login">Không gian của tôi</a>
-    <form method="post" action="/signout-with-chatgpt?return_to=/login" target="_top"><button type="submit">Đăng xuất</button></form>
+    <button type="button" class="panel-btn" id="changePwdBtn" hidden>Đổi mật khẩu</button>
+    <form id="logoutForm" method="post" action="/api/auth/logout" target="_top"><button type="submit">Đăng xuất</button></form>
    </div>
   </details>
  </div>
 </header>
 <main id="main" tabindex="-1"><div class="workspace"><section id="lookup" hidden aria-label="Tra cứu khách hàng"><form id="searchForm" role="search" novalidate><label for="code">Mã khách hàng</label><div class="searchbox"><input id="code" name="code" aria-describedby="code-message" enterkeyhint="search" placeholder="Nhập mã 10 chữ số" inputmode="numeric" autocomplete="off" spellcheck="false" type="text"><button type="submit" class="act">Tra cứu</button></div></form><div class="trycodes" id="quickCustomers" hidden></div></section>
 <p id="code-message" role="status" hidden></p>
-<p id="startup" class="aside-note">Đang tải trang IDS…</p><p id="sync" class="sync" role="status"></p><div id="care" class="view" hidden></div><div id="admin" class="view" hidden></div><dialog id="editor" aria-labelledby="editor-title"></dialog><div id="bod" class="view" hidden></div><div id="customer" class="view" hidden></div></div></main>
+<p id="startup" class="aside-note" role="status">Đang tải dữ liệu IDS…</p><p id="sync" class="sync" role="status"></p><div id="care" class="view" hidden></div><div id="admin" class="view" hidden></div><dialog id="editor" aria-labelledby="editor-title"></dialog><div id="bod" class="view" hidden></div><div id="customer" class="view" hidden></div></div></main>
 <script id="data" type="application/json">__IDS_SEED__</script><script>'use strict';
+(() => {
+ if (document.documentElement.dataset.demo) return;
+ const nativeFetch = window.fetch.bind(window);
+ const p = new URLSearchParams(location.search);
+ if (p.has('api')) {
+  const v = (p.get('api') || '').trim().replace(/\/$/, '');
+  try { if (!v || v === 'reset') localStorage.removeItem('ids-crm-api-origin'); else if (/^https?:\/\//i.test(v)) localStorage.setItem('ids-crm-api-origin', v); } catch {}
+ }
+ let apiOrigin = '';
+ try { apiOrigin = localStorage.getItem('ids-crm-api-origin') || ''; } catch {}
+ window.idsApiUrl = path => (apiOrigin && path.startsWith('/')) ? apiOrigin + path : path;
+ if (apiOrigin && apiOrigin !== location.origin) {
+  window.fetch = (input, init = {}) => {
+   const raw = typeof input === 'string' ? input : input.url;
+   const u = new URL(raw, location.href);
+   if (u.origin === location.origin && (u.pathname.startsWith('/api/') || u.pathname.startsWith('/templates/'))) {
+    const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+    try { const t = sessionStorage.getItem('ids-crm-auth-token'); if (t && !headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + t); } catch {}
+    return nativeFetch(apiOrigin + u.pathname + u.search, { ...init, headers, mode: 'cors' });
+   }
+   return nativeFetch(input, init);
+  };
+ }
+})();
 /* IDS_PROPOSAL_PHOTOS */
-const adminWorkspace=location.pathname.replace(/\/+$/,'')==='/admin';
+const workspaceKind=document.documentElement.dataset.workspace||location.pathname.replace(/\/+$/,'').split('/').pop()||'director';
+const adminWorkspace=workspaceKind==='admin';
+const supervisorWorkspace=workspaceKind==='supervisor';
 const source=JSON.parse(document.getElementById('data').textContent);
 const {sales}=source;
 const directory=source.directory.slice();
@@ -64,29 +91,35 @@ const line=(n,v)=>'<div class="statline"><span>'+safe(n)+'</span><b>'+v+'</b></d
 const field=(key,val)=>'<div class="field"><span>'+safe(key)+'</span><b>'+safe(val??'Chưa có dữ liệu')+'</b></div>';
 const box=(t,sub,content)=>'<section class="box"><div class="sectiontop"><div><h2>'+t+'</h2><p class="sub">'+sub+'</p></div></div>'+content+'</section>';
 const val=(label,value,detail,progress)=>'<div class="card"><span class="label">'+label+'</span><b class="big">'+value+'</b><span class="small">'+detail+'</span>'+(progress!=null?'<span class="track"><i style="width:'+Math.min(100,progress)+'%"></i></span>':'')+'</div>';
-const pr='<button type="button" data-print>In màn hình</button>';
+const pr='<button type="button" data-export-pco>Xuất CSV PCO</button><button type="button" data-print>In màn hình</button>';
+const prSimple='<button type="button" data-print>In màn hình</button>';
 let dsr='all',crmRep='all',directoryRep='all',directoryStatus='all',directoryPage=0;
 const statusLink=(v,text)=>'<button type="button" class="link" data-status="'+safe(v)+'">'+safe(text)+'</button>';
 const codeLink=(id,text)=>'<button class="link" type="button" data-code="'+safe(id)+'">'+safe(text||id)+'</button>';
+function bodEyebrow(){
+ if(workspaceRole==='supervisor'||supervisorWorkspace)return 'Giám sát kinh doanh';
+ if(workspaceRole==='root')return 'Admin Root · Điều hành';
+ return 'Ban Giám đốc';
+}
 function dashboard(){
- if(adminWorkspace)return;
+ if(adminWorkspace||(!liveReady&&!stateFailed))return;
  const directoryOpen=$('directoryBox')?.open ?? false;
  const scope=pcoScope();
  const {row,rows,isGroup}=scope;
  const roster=directory.filter(r=>crmRep==='all'||r[2]===crmRep);
  const outcomes=reportedPurchaseOutcomes(records);
  const n=roster.length,purchased=roster.filter(r=>(outcomes.get(r[0])?.buyStatus||r[10])==='Đã mua').length,unbought=roster.filter(r=>(outcomes.get(r[0])?.buyStatus||r[10])==='Chưa mua').length,contacts=roster.reduce((s,r)=>s+(r[7]||0),0);
- const pcoBody=(r)=>'<tr><td>'+safe(r[0])+'</td>'+[r[1],r[3]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[6])+'</td>'+[r[2],r[4]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[7])+'</td><td class="n">'+f(r[5])+'</td></tr>';
- $('bod').innerHTML='<div class="bar"><div><p class="eyebrow">Ban Giám đốc</p><h1>Báo cáo điều hành</h1><p class="sub">Kết quả bán hàng, chăm sóc khách hàng và tiến độ hợp đồng đầu tư.</p></div><div class="actions">'+pr+'</div></div>'+
- '<nav class="report-nav no-print" aria-label="Các phần của báo cáo"><button type="button" data-jump="pcoReport">Kết quả PCO</button><button type="button" data-jump="careReport">Chăm sóc</button><button type="button" data-jump="investmentReport">Hợp đồng đầu tư</button><button type="button" data-jump="directoryBox">Danh mục khách</button></nav><section class="box" id="pcoReport"><div class="sectiontop"><div><h2>Kết quả PCO</h2><p class="sub">'+safe(scope.caption)+'</p></div><div class="filters"><label class="control">Tháng <select id="pcoMonth">'+(scope.months.length?scope.months.map(m=>opt(m,m)).join(''):opt('','Chưa có kỳ'))+'</select></label><label class="control">Phạm vi <select id="dsr">'+scope.options+'</select></label></div></div>'+
- '<div class="cards">'+val('Sản lượng bán ra',f(row[3])+' <small>L</small>',f(row[1])+' L chỉ tiêu · '+pct(row[6]),row[6]==null?null:100*row[6])+val('Điểm bán 18 L',f(row[4])+' <small>gara</small>',f(row[2])+' gara chỉ tiêu · '+pct(row[7]),row[7]==null?null:100*row[7])+val('Phụ tùng',row[5]==null?'—':f(row[5])+' <small>chiếc</small>',row[5]==null?'Ô trống trong bảng PCO':'Số chiếc ghi trong bảng PCO')+val('DSR trong phạm vi',String(rows.length),isGroup?'Số dòng nhân viên trong phạm vi':'Dòng Sale đang chọn')+'</div>'+
+ const pcoBody=(r)=>'<tr><td>'+safe(r[0])+'</td>'+[r[1],r[3]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[6])+'</td>'+[r[2],r[4]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[7])+'</td><td class="n">'+f(r[5]??0)+'</td></tr>';
+ $('bod').innerHTML='<div class="bar"><div><p class="eyebrow">'+safe(bodEyebrow())+'</p><h1>Báo cáo điều hành</h1><p class="sub">Kết quả bán hàng, phụ tùng, công nợ và tiến độ hợp đồng đầu tư.</p></div><div class="actions">'+pr+'</div></div>'+
+ '<nav class="report-nav no-print" aria-label="Các phần của báo cáo"><button type="button" data-jump="pcoReport">Kết quả PCO</button><button type="button" data-jump="careReport">Chăm sóc</button><button type="button" data-jump="bodCommerceBox">Mua hàng & Công nợ</button><button type="button" data-jump="investmentReport">Hợp đồng đầu tư</button><button type="button" data-jump="directoryBox">Danh mục khách</button></nav><section class="box" id="pcoReport"><div class="sectiontop"><div><h2>Kết quả PCO</h2><p class="sub">'+safe(scope.caption)+'</p></div><div class="filters"><label class="control">Tháng <select id="pcoMonth">'+(scope.months.length?scope.months.map(m=>opt(m,m)).join(''):opt('','Chưa có kỳ'))+'</select></label><label class="control">Phạm vi <select id="dsr">'+scope.options+'</select></label></div></div>'+
+ '<div class="cards">'+val('Sản lượng bán ra',f(row[3])+' <small>L</small>',f(row[1])+' L chỉ tiêu · '+pct(row[6]),row[6]==null?null:100*row[6])+val('Điểm bán 18 L',f(row[4])+' <small>gara</small>',f(row[2])+' gara chỉ tiêu · '+pct(row[7]),row[7]==null?null:100*row[7])+val('Phụ tùng',f(row[5]??0)+' <small>chiếc</small>','Số chiếc phụ tùng ghi nhận trong kỳ')+val('DSR trong phạm vi',String(rows.length),isGroup?'Số dòng nhân viên trong phạm vi':'Dòng Sale đang chọn')+'</div>'+
  '<div class="scroll tablewrap"><table class="table"><thead><tr><th>DSR</th><th class="n">Chỉ tiêu (L)</th><th class="n">Đạt (L)</th><th class="n">% lít</th><th class="n">Chỉ tiêu gara</th><th class="n">Gara đạt</th><th class="n">% gara</th><th class="n">Phụ tùng (chiếc)</th></tr></thead><tbody>'+(rows.map(pcoBody).join('')||'<tr><td colspan="8" class="empty-row">Chưa có dòng nhân viên trong phạm vi này.</td></tr>')+'</tbody></table></div>'+
  scope.note+'</section><div class="report-section" id="careReport">'+bodCare()+'</div>'+
  '<div class="twocol"><section class="box"><div class="sectiontop"><div><h2>Hoạt động CRM</h2><p class="sub">Kết quả mua theo lần chăm sóc mới nhất hoặc phân loại sẵn có trong hồ sơ.</p></div><label class="control">Sale <select id="crmRep">'+opt('all','Tất cả Sale')+repOptions().map(([k,v])=>opt(k,v)).join('')+'</select></label></div>'+
  '<div class="mini"><div><b>'+n+'</b><span>Khách quản lý</span></div><div><b>'+new Set(roster.map(r=>r[2])).size+'</b><span>Sale</span></div><div><b>'+contacts+'</b><span>Lượt liên hệ</span></div><div><b>'+purchased+'</b><span>'+statusLink('Đã mua','KH đã mua')+'</span></div></div>'+
- line('Trạng thái “Chưa mua”',statusLink('Chưa mua',f(unbought)+' khách'))+line('Chưa phân loại',statusLink('Chưa phân loại',f(n-purchased-unbought)+' khách'))+line('Ghé thăm có ảnh trong nhật ký',safe(liveReady?careRows().filter(a=>a.data.photo&&(crmRep==='all'||a.data.rep===crmRep)).length:'Đang chờ dữ liệu'))+
- '<details><summary>Xem phạm vi số liệu CRM</summary><p class="hint">Tệp hoạt động ghi số lượt liên hệ và nhãn mua do Sale nhập. Lượt ghé có ảnh cần mã lượt và ảnh chụp trong phiên. Không có thời gian chốt chung giữa các sheet.</p></details></section>'+
- box('Mua hàng và công nợ','Tra cứu theo mã khách hàng.', '<p>Xem ngày mua gần nhất, sản lượng từng tháng theo sản phẩm và dư nợ từng chứng từ.</p><a class="back-bod" href="#customer">Tra cứu khách hàng</a>')+
+ line('Trạng thái “Chưa mua”',statusLink('Chưa mua',f(unbought)+' khách'))+line('Chưa phân loại',statusLink('Chưa phân loại',f(n-purchased-unbought)+' khách'))+line('Ghé thăm có ảnh trong nhật ký',safe(liveReady?careRows().filter(a=>a.data.photo&&(crmRep==='all'||a.data.rep===crmRep)).length:'0'))+
+ '<details><summary>Xem phạm vi số liệu CRM</summary><p class="hint">Tệp hoạt động ghi số lượt liên hệ và nhãn mua do Sale nhập. Lượt ghé có ảnh cần mã lượt và ảnh chụp trong phiên.</p></details></section>'+
+ '<div id="bodCommerceBox">'+box('Mua hàng và tuổi nợ phải thu','Đang tổng hợp chứng từ…','<p class="hint">Đang tải số liệu mua hàng và công nợ…</p>')+'</div>'+
  '</div><div class="report-section" id="investmentReport">'+investmentList()+'</div>'+
  '<details class="box no-print" id="directoryBox"'+(directoryOpen?' open':'')+'><summary>Danh mục tra cứu · '+f(directory.length)+' mã CRM</summary><p class="hint">Chọn mã để mở báo cáo của đúng khách hàng.</p><div class="picker"><label for="directoryRep">Sale phụ trách</label><select id="directoryRep">'+opt('all','Tất cả Sale')+repOptions().map(([k,v])=>opt(k,v)).join('')+'</select><label for="directoryStatus">Trạng thái mua</label><select id="directoryStatus">'+opt('all','Tất cả trạng thái')+['Đã mua','Chưa mua','Chưa phân loại'].map(s=>opt(s,s)).join('')+'</select><button class="link" type="button" id="resetDir">Xóa bộ lọc</button></div><div id="directoryTable"></div></details>';
  $('pcoMonth').value=month; $('pcoMonth').disabled=!scope.months.length; $('dsr').disabled=!scope.months.length; $('pcoMonth').onchange=e=>{month=e.target.value;dsr='all';dashboard()};
@@ -97,6 +130,7 @@ function dashboard(){
  $('directoryStatus').onchange=e=>{directoryStatus=e.target.value;directoryPage=0;showDirectory()};
  $('resetDir').onclick=()=>{directoryRep='all';directoryStatus='all';directoryPage=0;$('directoryRep').value='all';$('directoryStatus').value='all';showDirectory()};
  showDirectory();
+ if(liveReady && typeof loadBodCommerceSummary==='function')loadBodCommerceSummary(crmRep,$('bodCommerceBox'));
 }
 function showDirectory(){
  const outcomes=reportedPurchaseOutcomes(records);
@@ -118,7 +152,7 @@ function customerPage(id,status){
  const r=byCode.get(id)?.[0],name=r?.[1]||id;
  const recentOutcome=reportedPurchaseOutcomes(records).get(id);
  const crmStatus=recentOutcome?.buyStatus||(r?r[10]||'Chưa phân loại':'Chưa có bản ghi CRM theo mã');
- view.innerHTML='<div class="bar"><div><p class="eyebrow">Báo cáo khách hàng</p><h1>'+safe(name)+'</h1><div class="metas"><span class="code">Mã '+safe(id)+'</span><span>'+safe(r?.[4]||'')+'</span><span>·</span><span>'+safe(r?'CRM · '+repLabel(r[2]):'Nguồn hợp đồng đầu tư')+'</span></div></div><div class="actions"><a class="back-bod" href="/director#bod">Về báo cáo điều hành</a>'+pr+'</div></div>'+
+ view.innerHTML='<div class="bar"><div><p class="eyebrow">Báo cáo khách hàng</p><h1>'+safe(name)+'</h1><div class="metas"><span class="code">Mã '+safe(id)+'</span><span>'+safe(r?.[4]||'')+'</span><span>·</span><span>'+safe(r?'CRM · '+repLabel(r[2]):'Nguồn hợp đồng đầu tư')+'</span></div></div><div class="actions"><a class="back-bod" href="#bod">Về báo cáo điều hành</a>'+prSimple+'</div></div>'+
  '<div id="customerCommerce" class="twocol" aria-label="Mua hàng và công nợ"><p class="hint" role="status">Đang tải giao dịch và công nợ…</p></div>'+
  customerCare(id)+investmentPanel(id)+'<div class="twocol">'+box('Hồ sơ và chăm sóc',r?'Thông tin trong hồ sơ CRM.':'Hồ sơ từ mẫu hợp đồng đầu tư.',
  field('Sale phụ trách',r?repLabel(r[2]):'Chưa xác định')+field('Loại hình kinh doanh',r?.[3]||'Chưa ghi nhận')+field(recentOutcome?'Kết quả mua ở lần chăm sóc gần nhất':'Tình trạng mua trong hồ sơ',crmStatus)+(recentOutcome?.reasonLabel?field('Lý do chưa mua',recentOutcome.reasonLabel):'')+(r?field('Phản hồi ghi nhận',r[11]||'Chưa ghi nhận')+field('Liên hệ trong hồ sơ',r[6])+field('Lượt liên hệ trong hồ sơ',r[7]):field('Liên hệ trong hồ sơ CRM','Chưa có dữ liệu gốc'))+
@@ -127,7 +161,7 @@ function customerPage(id,status){
  field('Chỉ tiêu (lít)',r?f(r[8])+' L':'Chưa có bản giao chỉ tiêu')+field('Thực đạt',r&&r[9]!=null?f(r[9])+ ' L':'Chưa nhập')+field('Tỷ lệ hoàn thành',r&&r[8]>0&&r[9]!=null?pct(r[9]/r[8]):'Chưa đủ cơ sở tính')+
  '<p class="hint">Chỉ tiêu trong hồ sơ CRM được theo dõi riêng với cam kết của hợp đồng đầu tư.</p>')+'</div>'+
  '<div>'+
- (investments().some(c=>c.id===id)?box('Việc cần theo dõi','Theo biểu xác nhận của NPP IDS.','<p class="hint">Tiếp tục hoàn thành sản lượng cam kết còn lại của hợp đồng. Nhân sự phụ trách và hạn xử lý chưa có trong mẫu.</p>'):box('Đầu tư và sản lượng','Tra đúng mã trong hồ sơ hợp đồng.',miss('Chưa có hồ sơ khớp mã')+'<p class="hint">Chưa xác định khoản đầu tư, cam kết và sản lượng đủ điều kiện của khách này.</p>'))+'</div>';
+ (investments().some(c=>c.id===id)?box('Việc cần theo dõi','Theo biểu xác nhận của NPP IDS.','<p class="hint">Tiếp tục hoàn thành sản lượng cam kết còn lại của hợp đồng.</p>'):box('Đầu tư và sản lượng','Tra đúng mã trong hồ sơ hợp đồng.',miss('Chưa có hồ sơ khớp mã')+'<p class="hint">Chưa xác định khoản đầu tư, cam kết và sản lượng đủ điều kiện của khách này.</p>'))+'</div>';
  bindMatrix(id);
  loadCustomerCommerceReport(id,$('customerCommerce'));
 }
@@ -139,6 +173,7 @@ function clearValidation(){
 }
 
 function route(){
+ if(!liveReady&&!stateFailed)return;
  const hash=location.hash;
  if(!adminWorkspace&&hash.split('/')[0]==='#admin'){
   location.replace('/admin');
@@ -182,7 +217,7 @@ function route(){
  }
  if(view==='bod'){
   $('code').value='';
-  document.title='IDS | Báo cáo điều hành';
+  document.title=workspaceRole==='supervisor'||supervisorWorkspace?'IDS | Báo cáo giám sát':'IDS | Báo cáo điều hành';
   return;
  }
  let id='';
@@ -205,8 +240,7 @@ function navigate(hash){
 function openCode(code){
  navigate('#customer/'+encodeURIComponent(code));
  const heading=$('customer').querySelector('h1');
- heading.tabIndex=-1;
- heading.focus({preventScroll:true});
+ if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
 }
 
 $('code').addEventListener('input',clearValidation);
@@ -226,7 +260,7 @@ $('searchForm').addEventListener('submit',event=>{
 });
 
 document.addEventListener('click',event=>{
- const link=event.target.closest('#workNav a,a.back-bod[href="/director#bod"]');
+ const link=event.target.closest('#workNav a,a.back-bod[href="#bod"]');
  if(!adminWorkspace&&link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
   event.preventDefault();
   navigate(link.hash);
@@ -237,6 +271,7 @@ document.addEventListener('click',event=>{
  if(!button)return;
  if(button.dataset.jump){
   const target=$(button.dataset.jump);
+  if(!target)return;
   if(target.tagName==='DETAILS')target.open=true;
   const heading=target.querySelector('h2,summary')||target;
   if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;
@@ -280,15 +315,25 @@ function syncWorkspaceNavigation(state){
  const roleName=names[state.role]||'';
  const root=state.role==='root';
  $('sessionRole').textContent=roleName;
- $('sessionEmail').textContent=[state.fullName,state.username,state.email].filter(Boolean).join(' · ');
+ $('sessionEmail').textContent=[state.fullName,state.username,cleanEmail(state.email)].filter(Boolean).join(' · ');
  $('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':roleName;
  $('rootSaleLink').hidden=!root;
  $('accountsLink').hidden=!root;
  $('workLink').hidden=!adminWorkspace||!root;
  $('navAdmin').hidden=adminWorkspace||!root;
+ const isDemo=Boolean(document.documentElement.dataset.demo);
+ if($('changePwdBtn'))$('changePwdBtn').hidden=isDemo||state.authSource!=='standalone';
+ const logoutForm=$('logoutForm');
+ if(logoutForm&&!isDemo){
+  if(state.authSource==='chatgpt')logoutForm.action='/signout-with-chatgpt?return_to=%2Flogin';
+  else{
+   logoutForm.action='/api/auth/logout';
+   logoutForm.onsubmit=()=>{try{sessionStorage.removeItem('ids-crm-auth-token')}catch{}};
+  }
+ }
 }
 $('workNav').hidden=adminWorkspace;
-$('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':'Điều hành kinh doanh';
+$('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':supervisorWorkspace?'Giám sát':'Điều hành kinh doanh';
 if(adminWorkspace){
  $('lookup').remove();
  $('bod').remove();
@@ -302,8 +347,5 @@ document.querySelector('.skip').addEventListener('click',event=>{
  $('main').focus();
 });
 window.addEventListener('hashchange',route);
-dashboard();
-route();
-$('startup').hidden=true;
 loadState();
 </script></body></html>
