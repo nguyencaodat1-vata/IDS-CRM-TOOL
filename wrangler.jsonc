@@ -1,11 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ids-crm-tool",
-  "main": "./dist/server/index.js",
+  "main": "./dist-worker/index.js",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "directory": "./dist/client"
+  "build": {
+    "command": "npm run build:worker"
   },
   "vars": {
     "IDS_CORS_ORIGIN": "https://nguyencaodat1-vata.github.io"
@@ -16,12 +16,6 @@
       "database_name": "ids-crm-db",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "drizzle"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "BUCKET",
-      "bucket_name": "ids-crm-photos"
     }
   ]
 }
