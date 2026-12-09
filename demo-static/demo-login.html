@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#113f34">
+  <meta name="referrer" content="no-referrer">
+  <title>Đăng nhập demo · IDS CRM</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script src="./runtime/team.js"></script><script type="module" src="./assets/login.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Đến nội dung chính</a>
+  <header class="site-header">
+    <div class="container topbar">
+      <a class="brand" href="../" aria-label="IDS CRM, tất cả vị trí"><b>IDS</b><span>CRM</span></a>
+      <div class="top-actions">
+        <span class="demo-mark">Bản demo · 5 vai trò</span>
+      </div>
+    </div>
+  </header><div class="demo-scope" data-demo-scope aria-label="Phạm vi dữ liệu">
+<span data-mode>Dữ liệu CRM mẫu</span>
+<button type="button" data-share hidden>Sao chép liên kết mời riêng</button>
+<button type="button" data-local hidden>Chuyển sang demo cá nhân</button>
+<span data-team-status role="status"></span>
+</div>
+  <main id="main" class="container" tabindex="-1">
+    <section id="login-view" class="login-view" aria-labelledby="login-title">
+      <header class="section-intro">
+        <h1 id="login-title" tabindex="-1">Đăng nhập demo</h1>
+        <p>Chọn một trong 5 vị trí (bao gồm cả Admin Root) để dùng thử toàn bộ quy trình CRM với dữ liệu mẫu.</p>
+      </header>
+      <div class="login-grid">
+        <fieldset class="account-picker">
+          <legend>Tài khoản demo (5 vai trò)</legend>
+          <div class="choices" id="choices"></div>
+        </fieldset>
+        <form id="login-form" class="card login-form" method="post" autocomplete="off">
+          <h2>Thông tin đăng nhập</h2>
+          <p class="muted">ID và mật khẩu mẫu được điền tự động theo vị trí đã chọn.</p>
+          <div class="stack form-fields">
+            <label class="field" for="username">ID đăng nhập
+              <input id="username" aria-describedby="login-error" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+            </label>
+            <div class="field">
+              <label for="password">Mật khẩu demo</label>
+              <div class="password-entry">
+                <input id="password" aria-describedby="login-error" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                <button id="toggle-password" type="button" aria-controls="password" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+              </div>
+            </div>
+          </div>
+          <p class="form-error" id="login-error" role="alert" hidden></p>
+          <button type="submit" id="login-submit" class="btn wide" disabled>Đăng nhập</button>
+          <p class="local-note" id="local-note">Các thay đổi trong bản demo được lưu trên trình duyệt này. Chỉ dùng dữ liệu mẫu.</p>
+        </form>
+      </div>
+      <noscript><p class="notice">Bật JavaScript trong trình duyệt để dùng bản demo.</p></noscript>
+    </section>
+  </main>
+  <footer class="container site-footer"><a href="../">Tất cả vị trí</a><span>IDS CRM</span></footer>
+</body>
+</html>
