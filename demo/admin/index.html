@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="vi" data-workspace="admin"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>IDS | Dashboard Ban Giám đốc</title><link rel="stylesheet" href="../assets/dashboard.css"><meta name="referrer" content="no-referrer"><script src="../runtime/team.js"></script><script src="../runtime/client.js"></script></head>
+<html lang="vi" data-workspace="admin" data-demo="true"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>IDS | Quản trị dữ liệu · Sale Admin</title><link rel="stylesheet" href="../assets/dashboard.css"><meta name="referrer" content="no-referrer"><script src="../runtime/team.js"></script><script src="../runtime/client.js"></script></head>
 <body><a class="skip" href="#main">Đến nội dung</a>
 <header>
  <div class="headin">
   <a class="brand" href="../?choose=1" aria-label="Trang làm việc IDS">IDS</a>
   <div class="brand-block"><span class="brandline">Quản lý bán hàng</span><span class="brandname" id="brandName">IDS CRM</span></div>
   <nav id="workNav" aria-label="Điều hành kinh doanh">
-   <a id="navBod" href="./#bod">Báo cáo điều hành</a>
-   <a id="navProposals" href="./#proposals">Duyệt mở điểm</a>
-   <a id="navCare" href="./#care">Chăm sóc khách hàng</a>
-   <a id="navCus" href="./#customer">Tra cứu khách hàng</a>
+   <a id="navBod" href="#bod">Báo cáo điều hành</a>
+   <a id="navProposals" href="#proposals">Duyệt mở điểm</a>
+   <a id="navCare" href="#care">Chăm sóc khách hàng</a>
+   <a id="navCus" href="#customer">Tra cứu khách hàng</a>
   </nav>
-  <a class="portal-link" id="accountsLink" href="../?choose=1" hidden>Tài khoản nhân sự</a>
+  <a class="portal-link" id="accountsLink" href="../accounts/" hidden>Tài khoản nhân sự</a>
   <details class="session-menu">
    <summary>Tài khoản</summary>
    <div class="session-panel">
@@ -21,7 +21,8 @@
     <a id="navAdmin" href="../admin/" hidden>Không gian Sale Admin</a>
     <a id="workLink" href="../director/" hidden>Báo cáo điều hành</a>
     <a href="../?choose=1">Không gian của tôi</a>
-    <form method="get" action="../" target="_self"><input type="hidden" name="logout" value="1"><button type="submit">Đăng xuất</button></form>
+    <button type="button" class="panel-btn" id="changePwdBtn" hidden>Đổi mật khẩu</button>
+    <form id="logoutForm" method="get" action="../" target="_self"><input type="hidden" name="logout" value="1"><button type="submit">Đăng xuất</button></form>
    </div>
   </details>
  </div>
@@ -33,5 +34,5 @@
 </div>
 <main id="main" tabindex="-1"><div class="workspace"><section id="lookup" hidden aria-label="Tra cứu khách hàng"><form id="searchForm" role="search" novalidate><label for="code">Mã khách hàng</label><div class="searchbox"><input id="code" name="code" aria-describedby="code-message" enterkeyhint="search" placeholder="Nhập mã 10 chữ số" inputmode="numeric" autocomplete="off" spellcheck="false" type="text"><button type="submit" class="act">Tra cứu</button></div></form><div class="trycodes" id="quickCustomers" hidden></div></section>
 <p id="code-message" role="status" hidden></p>
-<p id="startup" class="aside-note">Đang tải trang IDS…</p><p id="sync" class="sync" role="status"></p><div id="care" class="view" hidden></div><div id="admin" class="view" hidden></div><dialog id="editor" aria-labelledby="editor-title"></dialog><div id="bod" class="view" hidden></div><div id="customer" class="view" hidden></div></div></main>
+<p id="startup" class="aside-note" role="status">Đang tải dữ liệu IDS…</p><p id="sync" class="sync" role="status"></p><div id="care" class="view" hidden></div><div id="admin" class="view" hidden></div><dialog id="editor" aria-labelledby="editor-title"></dialog><div id="bod" class="view" hidden></div><div id="customer" class="view" hidden></div></div></main>
 <script id="data" type="application/json">{"directory":[["9900000001","Garage Mẫu 01","DEMO01","Garage","Tuyến A","","",0,180,null,"Đã mua","Đã nhận hàng và đối chiếu hóa đơn."],["9900000002","Cửa hàng Mẫu 02","DEMO01","Cửa hàng phụ tùng","Tuyến A","","",0,120,null,"Chưa mua","Còn tồn kho"],["9900000003","Xưởng dịch vụ Mẫu 03","DEMO01","Xưởng dịch vụ","Tuyến A","","",0,90,null,"Chưa mua","Chờ chương trình"],["9900000004","Garage Mẫu 04","DEMO02","Garage","Tuyến B","","",0,200,null,"Đã mua","Xác nhận đã nhận đủ hàng."],["9900000005","Điểm bảo dưỡng Mẫu 05","DEMO01","Garage","Tuyến A","","",0,100,null,"",""],["9900000006","Xưởng xe Mẫu 06","DEMO02","Xưởng dịch vụ","Tuyến B","","",0,160,null,"Chưa mua","Garage vắng khách"],["9900000007","Cửa hàng Mẫu 07","DEMO02","Cửa hàng phụ tùng","Tuyến B","","",0,80,null,"Đã mua","Đã lấy đơn bổ sung."],["9900000008","Garage Mẫu 08","DEMO02","Garage","Tuyến B","","",0,110,null,"Chưa mua","Mua hàng đối thủ"]],"sales":{"DEMO01":"Sale mẫu · Tuyến A","DEMO02":"Sale mẫu · Tuyến B"},"pco":[],"inv":{}}</script><script src="../assets/dashboard.js"></script></body></html>

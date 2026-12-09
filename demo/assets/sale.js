@@ -1,5 +1,29 @@
-
 'use strict';
+
+(() => {
+ if (document.documentElement.dataset.demo) return;
+ const nativeFetch = window.fetch.bind(window);
+ const p = new URLSearchParams(location.search);
+ if (p.has('api')) {
+  const v = (p.get('api') || '').trim().replace(/\/$/, '');
+  try { if (!v || v === 'reset') localStorage.removeItem('ids-crm-api-origin'); else if (/^https?:\/\//i.test(v)) localStorage.setItem('ids-crm-api-origin', v); } catch {}
+ }
+ let apiOrigin = '';
+ try { apiOrigin = localStorage.getItem('ids-crm-api-origin') || ''; } catch {}
+ window.idsApiUrl = path => (apiOrigin && path.startsWith('/')) ? apiOrigin + path : path;
+ if (apiOrigin && apiOrigin !== location.origin) {
+  window.fetch = (input, init = {}) => {
+   const raw = typeof input === 'string' ? input : input.url;
+   const u = new URL(raw, location.href);
+   if (u.origin === location.origin && (u.pathname.startsWith('/api/') || u.pathname.startsWith('/templates/'))) {
+    const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+    try { const t = sessionStorage.getItem('ids-crm-auth-token'); if (t && !headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + t); } catch {}
+    return nativeFetch(apiOrigin + u.pathname + u.search, { ...init, headers, mode: 'cors' });
+   }
+   return nativeFetch(input, init);
+  };
+ }
+})();
 // Shared by the Sale form and the proposal review workspace.
 window.IDSProposalPhotos = (() => {
   const maxPhotos = 6;
@@ -57,6 +81,8 @@ window.IDSProposalPhotos = (() => {
 })();
 
 const $ = id => document.getElementById(id);
+const mediaUrl = p => typeof window.demoMediaUrl === 'function' ? window.demoMediaUrl(p) : (typeof window.idsApiUrl === 'function' ? window.idsApiUrl(p) : p);
+const cleanEmail = e => (e && !/@(example\.invalid|ids\.local)$/i.test(e)) ? e : '';
 const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const folded = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
 const includesQuery = (parts, query) => folded(parts.join(' ')).includes(folded(query));
@@ -102,7 +128,9 @@ async function request(path,options={}) {
   try { response=await fetch(path,{...options,cache:'no-store',credentials:'same-origin'}); }
   catch { throw Error('Chưa kết nối được máy chủ. Vui lòng thử lại.'); }
   if(response.status===401||(response.status===403&&path.startsWith('/api/state'))) {
-    sessionEnded();location.replace('../?logout=1');throw Error('Phiên làm việc hoặc quyền truy cập đã thay đổi.');
+    sessionEnded();
+    if(!document.documentElement.dataset.demo)location.replace('/login');
+    throw Error('Phiên làm việc hoặc quyền truy cập đã thay đổi.');
   }
   let result;
   try { result=await response.json(); } catch { throw Error('Không đọc được dữ liệu. Vui lòng kiểm tra tài khoản rồi thử lại.'); }
@@ -120,12 +148,32 @@ async function load() {
     if(selectedRep)query.set('rep',selectedRep);
     const state=await request('/api/state?'+query);
     if(ticket!==latestLoad)return;
-    if(!['sale','root'].includes(state.role)){sessionEnded();location.replace('../?logout=1');return;}
-    session={email:state.email,rep:state.rep,username:state.username,role:state.role,fullName:state.fullName};
+    if(!['sale','root'].includes(state.role)){
+      sessionEnded();
+      if(!document.documentElement.dataset.demo)location.replace('/login');
+      return;
+    }
+    session={email:state.email,rep:state.rep,username:state.username,role:state.role,fullName:state.fullName,authSource:state.authSource||''};
     selectedRep=state.rep||'';
     customers=new Map(state.directory.map(row=>[String(row[0]),row]));
     rows=state.rows;
-    if(session.role==='root'){
+    const isRoot=session.role==='root';
+    const isDemo=Boolean(document.documentElement.dataset.demo);
+    $('sessionRole').textContent=isRoot?'Admin Root':'Sale';
+    $('brandName').textContent=isRoot?'Không gian Sale · Admin Root':'Không gian Sale';
+    if($('accountsLink'))$('accountsLink').hidden=!isRoot;
+    if($('workLink'))$('workLink').hidden=!isRoot;
+    if($('navAdmin'))$('navAdmin').hidden=!isRoot;
+    if($('changePwdBtn'))$('changePwdBtn').hidden=isDemo||session.authSource!=='standalone';
+    const logoutForm=$('logoutForm');
+    if(logoutForm&&!isDemo){
+      if(session.authSource==='chatgpt')logoutForm.action='/signout-with-chatgpt?return_to=%2Flogin';
+      else{
+        logoutForm.action='/api/auth/logout';
+        logoutForm.onsubmit=()=>{try{sessionStorage.removeItem('ids-crm-auth-token')}catch{}};
+      }
+    }
+    if(isRoot){
       $('scope-rep').replaceChildren(...(state.reps||[]).map(rep=>new Option(rep.code+(rep.name?' · '+rep.name:''),rep.code)));
       $('scope-rep').value=selectedRep;
       $('rep-scope').hidden=false;
@@ -133,7 +181,7 @@ async function load() {
       $('proposals-heading').textContent='Đề xuất mở điểm của '+(selectedRep||'Sale');
       document.querySelector('[data-tab="journal"]').textContent='Nhật ký Sale';
     }
-    $('identity').textContent=[session.fullName,session.username,session.role==='sale'?session.rep:'Admin Root',session.email].filter(Boolean).join(' · ');
+    $('identity').textContent=[session.fullName,session.username,session.role==='sale'&&session.rep?'Mã Sale '+session.rep:'',cleanEmail(session.email)].filter(Boolean).join(' · ');
     $('workspace').hidden=false;$('new-care').disabled=!customers.size;$('new-point').disabled=!selectedRep;
     setNotice(selectedRep?'':'Chưa có mã Sale để ghi nhận hoạt động.');render();
   } catch(error) {
@@ -147,7 +195,7 @@ $('scope-rep').addEventListener('change',event=>{
   load();
 });
 function photoPath(row,id) {
-  return window.demoMediaUrl('/api/proposals/'+encodeURIComponent(row.id)+'/photos/'+encodeURIComponent(id));
+  return mediaUrl('/api/proposals/'+encodeURIComponent(row.id)+'/photos/'+encodeURIComponent(id));
 }
 function proposalCard(row) {
   const d=row.data,photos=Array.isArray(d.photos)?d.photos:[];
@@ -168,7 +216,8 @@ function careCard(row,withCustomer=true) {
   const data=row.data, time=new Date(data.at);
   const name=customerName(data.code);
   const client=withCustomer ? '<button class="link" type="button" data-customer="'+escapeText(data.code)+'">'+escapeText(name)+' · '+escapeText(data.code)+'</button>' : '';
-  const photo=data.photo?'<a class="photo" href="'+window.demoMediaUrl('/api/photo/'+encodeURIComponent(row.id))+'" target="_blank" rel="noopener"><img loading="lazy" alt="Mở ảnh ghé thăm tại '+escapeText(name)+'" src="'+window.demoMediaUrl('/api/photo/'+encodeURIComponent(row.id))+'"></a>':'';
+  const pUrl=data.photo?mediaUrl('/api/photo/'+encodeURIComponent(row.id)):'';
+  const photo=data.photo?'<a class="photo" href="'+pUrl+'" target="_blank" rel="noopener"><img loading="lazy" alt="Mở ảnh ghé thăm tại '+escapeText(name)+'" src="'+pUrl+'"></a>':'';
   const followup=data.next?'<small>Việc tiếp theo · '+escapeText(data.next)+(data.due?' · Hạn '+escapeText(dateOnly(data.due)):'')+' · '+(data.done?'Đã xong':'Đang theo dõi')+'</small>':'';
   const outcome=data.buyStatus?'<p class="outcome-line"><b>'+escapeText(data.buyStatus)+'</b>'+(data.reasonLabel?' · '+escapeText(data.reasonLabel):'')+'</p>':'';
   return '<article class="item"><div class="row"><strong>'+escapeText(data.type)+'</strong><small>'+escapeText(Number.isNaN(time.valueOf())?'':dateFormat.format(time))+'</small></div>'+client+outcome+'<p class="line">'+escapeText(data.summary)+'</p>'+followup+photo+'</article>';
@@ -260,8 +309,9 @@ function tradeData(host,data) {
       const month=months.find(row=>row.month===select.value);
       if(!month)return;
       const products=month.products||[];
-      host.querySelector('[data-products]').innerHTML='<p>Tổng sản lượng tháng '+escapeText(monthText(month.month))+' · <strong>'+escapeText(quantity(month.liters,' L'))+'</strong></p>'+
-        '<table class="trade-table"><thead><tr><th scope="col">Sản phẩm / SKU</th><th scope="col">Số lít</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+escapeText(p.product||p.sku)+(p.product&&p.sku?'<span class="sku">'+escapeText(p.sku)+'</span>':'')+'</td><td>'+escapeText(quantity(p.liters,' L'))+'</td></tr>').join('')+'</tbody></table>';
+      const hasParts=products.some(p=>(p.parts||0)>0);
+      host.querySelector('[data-products]').innerHTML='<p>Tổng sản lượng tháng '+escapeText(monthText(month.month))+' · <strong>'+escapeText(quantity(month.liters,' L'))+'</strong>'+(month.parts?' · <strong>'+escapeText(quantity(month.parts,' chiếc phụ tùng'))+'</strong>':'')+'</p>'+
+        '<table class="trade-table"><thead><tr><th scope="col">Sản phẩm / SKU</th>'+(hasParts?'<th scope="col">Phụ tùng</th>':'')+'<th scope="col">Số lít</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+escapeText(p.product||p.sku)+(p.product&&p.sku?'<span class="sku">'+escapeText(p.sku)+'</span>':'')+'</td>'+(hasParts?'<td>'+escapeText(quantity(p.parts||0,' chiếc'))+'</td>':'')+'<td>'+escapeText(quantity(p.liters,' L'))+'</td></tr>').join('')+'</tbody></table>';
     };
     select.onchange=update;update();
   }
@@ -403,6 +453,17 @@ function bindImages(limit) {
     }
   };
 }
+function openPasswordDialog() {
+  if(!session||busy)return;
+  if($('detail').open)$('detail').close();
+  editing={kind:'password'};
+  $('editor-title').textContent='Đổi mật khẩu đăng nhập';
+  $('fields').innerHTML='<label class="wide">Mật khẩu hiện tại<input name="currentPassword" type="password" required minlength="1" maxlength="128" autocomplete="current-password"></label>'+
+    '<label class="wide">Mật khẩu mới (ít nhất 8 ký tự)<input name="newPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>'+
+    '<label class="wide">Nhập lại mật khẩu mới<input name="confirmPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>';
+  setFormError('');$('save').textContent='Cập nhật mật khẩu';
+  $('editor').showModal();
+}
 function openAppend(id) {
   const row=rows.find(row=>row.kind==='proposal'&&row.id===id);
   if(busy||!row||row.data.status!=='Chờ xem xét')return;
@@ -459,6 +520,18 @@ function openEditor(kind,code='') {
 $('edit-form').onsubmit=async event=>{
   event.preventDefault();if(!session||!editing||busy)return;
   const form=event.currentTarget;
+  if(editing.kind==='password'){
+    const cp=form.elements.currentPassword.value, np=form.elements.newPassword.value, cf=form.elements.confirmPassword.value;
+    if(np!==cf){setFormError('Mật khẩu nhập lại chưa khớp.');return;}
+    busy=true;$('save').disabled=true;setFormError('');
+    try{
+      const res=await request('/api/auth/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentPassword:cp,newPassword:np})});
+      if(res.token){try{sessionStorage.setItem('ids-crm-auth-token',res.token)}catch{}}
+      $('editor').close();setNotice('Đã cập nhật mật khẩu đăng nhập.');
+    }catch(err){setFormError(err.message);}
+    finally{busy=false;$('save').disabled=false;}
+    return;
+  }
   const data=Object.fromEntries(new FormData(form));
   for(const key of Object.keys(data))data[key]=data[key].trim();
   data.rep=session.rep;
@@ -510,6 +583,7 @@ $('edit-form').onsubmit=async event=>{
 };
 document.addEventListener('click',event=>{
   const target=event.target.closest('button');if(!target)return;
+  if(target.id==='changePwdBtn'){openPasswordDialog();return;}
   if(target.dataset.close){if(!busy)$(target.dataset.close).close();return;}
   if(target.dataset.tab){tab=target.dataset.tab;page=0;render();return;}
   if(target.dataset.addPhoto)openAppend(target.dataset.addPhoto);

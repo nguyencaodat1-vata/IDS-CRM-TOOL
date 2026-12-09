@@ -2,13 +2,17 @@
    run against a separate database and photo store in this browser. */
 (() => {
   'use strict';
+  document.documentElement.dataset.demo = 'true';
   const runtime = new URL('./', document.currentScript.src);
   const base = new URL('../', runtime);
-  const roles = {
-    'giamdoc.demo': 'director', 'saleadmin.demo': 'admin',
-    'giamsat.demo': 'supervisor', 'salerep.demo': 'sale'
+  const allowedFolders = {
+    'adminroot.demo': ['accounts', 'director', 'supervisor', 'admin', 'sale'],
+    'giamdoc.demo': ['director'],
+    'saleadmin.demo': ['admin'],
+    'giamsat.demo': ['supervisor'],
+    'salerep.demo': ['sale']
   };
-  const chooserRole = { admin: 'saleadmin', director: 'director', supervisor: 'supervisor', sale: 'sale' };
+  const chooserRole = { accounts: 'root', admin: 'saleadmin', director: 'director', supervisor: 'supervisor', sale: 'sale' };
   const folder = location.pathname.slice(base.pathname.length).split('/')[0];
   function currentUser() {
     try { return sessionStorage.getItem('ids-crm-demo-session-v1'); }
@@ -16,7 +20,7 @@
   }
   function signedIn() {
     const user = currentUser();
-    return Object.hasOwn(roles, user) && roles[user] === folder;
+    return Object.hasOwn(allowedFolders, user) && allowedFolders[user].includes(folder);
   }
   function checkPage() {
     if (signedIn()) return true;
@@ -50,10 +54,10 @@
       try {
         const raw = localStorage.getItem('ids.crm.public-demo.workspace.v1');
         if (raw) previous = JSON.parse(raw);
-      } catch { /* First visit, unavailable storage or unreadable former demo. */ }
+      } catch { /* First visit or unavailable storage. */ }
       const data = await fixture.buildFixtures(previous);
       const rows = [...data.rows, ...backend.demoGrants].map(row =>
-        DB.prepare('INSERT INTO crm_records (kind,id,data,version) VALUES (?,?,?,?)')
+        DB.prepare('INSERT OR IGNORE INTO crm_records (kind,id,data,version) VALUES (?,?,?,?)')
           .bind(row.kind, row.id, JSON.stringify(row.data), row.version ?? 1));
       await DB.batch(rows);
       for (const photo of data.photos) {
@@ -64,7 +68,7 @@
         if (!response.ok) throw new Error('Không đọc được ảnh mẫu.');
         let image = await response.blob();
         const builtInDiagram = !photo.dataUrl && uri.origin === location.origin && uri.pathname.endsWith('.svg');
-        if (builtInDiagram || ['image/png','image/webp'].includes(image.type)) {
+        if (builtInDiagram || ['image/png', 'image/webp'].includes(image.type)) {
           const objectUrl = URL.createObjectURL(image);
           try {
             const picture = new Image();
@@ -73,19 +77,19 @@
             const canvas = document.createElement('canvas');
             canvas.width = picture.naturalWidth;
             canvas.height = picture.naturalHeight;
-            canvas.getContext('2d').drawImage(picture,0,0);
+            canvas.getContext('2d').drawImage(picture, 0, 0);
             image = await new Promise((resolve, reject) => canvas.toBlob(
-              blob => blob ? resolve(blob) : reject(new Error('Không chuyển được ảnh demo.')), 'image/jpeg', .88));
+              blob => blob ? resolve(blob) : reject(new Error('Không chuyển được ảnh demo.')), 'image/jpeg', 0.88));
           } finally { URL.revokeObjectURL(objectUrl); }
         }
-        await BUCKET.put(photo.key, image, {httpMetadata:{contentType:'image/jpeg'}});
+        await BUCKET.put(photo.key, image, { httpMetadata: { contentType: 'image/jpeg' } });
       }
     }
     return request => {
       const actor = currentUser();
-      if (!signedIn()) return Response.json({error:'Vui lòng đăng nhập lại bản demo.'}, {status:401});
+      if (!signedIn()) return Response.json({ error: 'Vui lòng đăng nhập lại bản demo.' }, { status: 401 });
       return engine.withDemoDatabase(
-        bindings => backend.createBackend({...bindings, seed})(request, actor),
+        bindings => backend.createBackend({ ...bindings, seed })(request, actor),
         initialize
       );
     };
@@ -96,26 +100,26 @@
     if (path.origin !== location.origin || !path.pathname.startsWith('/api/')) {
       return nativeFetch(input, options);
     }
-    if (!signedIn()) return Response.json({error:'Vui lòng đăng nhập lại bản demo.'}, {status:401});
+    if (!signedIn()) return Response.json({ error: 'Vui lòng đăng nhập lại bản demo.' }, { status: 401 });
     if (team?.active()) {
       const token = team.bearer();
       if (!token) {
         team.expire();
-        return Response.json({error:'Vui lòng đăng nhập lại vào nhóm demo.'}, {status:401});
+        return Response.json({ error: 'Vui lòng đăng nhập lại vào nhóm demo.' }, { status: 401 });
       }
       const request = new Request(input instanceof Request ? input : path.href, options);
-      const headers = new Headers({'X-IDS-Demo-Session':token});
+      const headers = new Headers({ 'X-IDS-Demo-Session': token });
       const type = request.headers.get('Content-Type');
-      if (type) headers.set('Content-Type',type);
+      if (type) headers.set('Content-Type', type);
       try {
         const response = await nativeFetch(new URL(path.pathname + path.search, team.origin), {
-          method:request.method, headers, credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer',
-          body:['GET','HEAD'].includes(request.method) ? undefined : await request.blob()
+          method: request.method, headers, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
+          body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.blob()
         });
         if (response.status === 401) team.expire();
         return response;
       } catch {
-        return Response.json({error:'Chưa kết nối được nhóm demo. Kiểm tra mạng rồi tải lại dữ liệu trước khi thử lại.'}, {status:503});
+        return Response.json({ error: 'Chưa kết nối được nhóm demo. Kiểm tra mạng rồi tải lại dữ liệu trước khi thử lại.' }, { status: 503 });
       }
     }
     try {
@@ -124,14 +128,12 @@
       const request = new Request(input instanceof Request ? input : path.href, options);
       return await dispatch(request);
     } catch (error) {
-      if (error?.status === 409) return Response.json({error:error.message}, {status:409});
+      if (error?.status === 409) return Response.json({ error: error.message }, { status: 409 });
       console.warn('IDS CRM demo: lỗi xử lý dữ liệu trên thiết bị.', error);
-      return Response.json({error:'Trình duyệt chưa mở hoặc lưu được dữ liệu demo. Kiểm tra dung lượng, cho phép lưu dữ liệu trang web và tải lại trang.'}, {status:503});
+      return Response.json({ error: 'Trình duyệt chưa mở hoặc lưu được dữ liệu demo. Kiểm tra dung lượng, cho phép lưu dữ liệu trang web và tải lại trang.' }, { status: 503 });
     }
   };
 
-  // Resolve images through the same role-checked handler used for all CRM records.
-  // Inline placeholders avoid requests to a nonexistent API on GitHub Pages.
   const marker = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=#ids-photo-';
   const media = new Map();
   const validPath = value => /^\/api\/(photo\/[a-zA-Z0-9-]+|proposals\/[a-zA-Z0-9-]+\/photos\/[a-fA-F0-9-]+)$/.test(value);
@@ -157,7 +159,7 @@
     loadMedia(path).then(url => {
       if (element.getAttribute(attr) === address) element.setAttribute(attr, url);
     }).catch(() => {
-      if (element.isConnected) element.setAttribute('title','Ảnh chưa tải được. Vui lòng tải lại trang.');
+      if (element.isConnected) element.setAttribute('title', 'Ảnh chưa tải được. Vui lòng tải lại trang.');
     });
   }
   const selector = 'img[src^="data:image/gif;base64,"][src*="#ids-photo-"],a[href^="data:image/gif;base64,"][href*="#ids-photo-"]';
@@ -170,13 +172,13 @@
         node.querySelectorAll(selector).forEach(updateImage);
       }
     }
-  }).observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['href','src']});
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['href', 'src'] });
   document.addEventListener('click', event => {
     const anchor = event.target.closest?.('a');
     const address = anchor?.getAttribute('href');
     if (address?.startsWith(marker)) {
       event.preventDefault();
-      const viewer = window.open('about:blank','_blank');
+      const viewer = window.open('about:blank', '_blank');
       if (!viewer) return;
       viewer.opener = null;
       viewer.document.title = 'Ảnh CRM demo';

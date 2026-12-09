@@ -1,15 +1,31 @@
 <!doctype html>
-<html lang="vi" data-workspace="sale">
+<html lang="vi" data-workspace="sale" data-demo="true">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#074d49">
 <title>IDS · Không gian Sale</title>
-<link rel="stylesheet" href="../assets/sale.css">
-<meta name="referrer" content="no-referrer"><script src="../runtime/team.js"></script><script src="../runtime/client.js"></script></head>
+<link rel="stylesheet" href="../assets/sale.css"><meta name="referrer" content="no-referrer"><script src="../runtime/team.js"></script><script src="../runtime/client.js"></script>
+</head>
 <body>
 <a href="#main" class="skip">Đến nội dung chính</a>
-<header class="bar"><div class="frame"><a href="../?choose=1" class="brand">IDS</a><div class="account"><span id="identity" class="identity"></span><a href="../?choose=1">Tài khoản</a><form method="get" action="../" target="_self"><input type="hidden" name="logout" value="1"><button>Đăng xuất</button></form></div></div></header><div class="demo-scope" data-demo-scope aria-label="Phạm vi dữ liệu">
+<header class="bar"><div class="frame">
+  <a href="../?choose=1" class="brand" id="brandHome">IDS</a>
+  <div class="brand-block"><span class="brandline">Quản lý bán hàng</span><span class="brandname" id="brandName">Không gian Sale</span></div>
+  <a class="portal-link" id="accountsLink" href="../accounts/" hidden>Tài khoản nhân sự</a>
+  <details class="session-menu">
+    <summary>Tài khoản</summary>
+    <div class="session-panel">
+      <strong id="sessionRole">Sale</strong>
+      <span id="identity"></span>
+      <a id="workLink" href="../director/" hidden>Báo cáo điều hành</a>
+      <a id="navAdmin" href="../admin/" hidden>Không gian Sale Admin</a>
+      <a id="mySpaceLink" href="../?choose=1">Không gian của tôi</a>
+      <button type="button" id="changePwdBtn" hidden>Đổi mật khẩu</button>
+      <form id="logoutForm" method="get" action="../" target="_self"><input type="hidden" name="logout" value="1"><button type="submit">Đăng xuất</button></form>
+    </div>
+  </details>
+</div></header><div class="demo-scope" data-demo-scope aria-label="Phạm vi dữ liệu">
 <span data-mode>Dữ liệu CRM mẫu</span>
 <button type="button" data-share hidden>Sao chép liên kết mời riêng</button>
 <button type="button" data-local hidden>Chuyển sang demo cá nhân</button>
@@ -17,7 +33,7 @@
 </div>
 <main id="main" class="frame" tabindex="-1">
 <div class="titlebar"><h1>Không gian Sale</h1><div class="actions"><button type="button" id="new-point" disabled>Đề xuất mở điểm</button><button type="button" class="primary" id="new-care" disabled>Ghi hoạt động</button></div></div>
-<section id="rep-scope" class="scope" hidden><label for="scope-rep">Mã Sale đang thao tác</label><select id="scope-rep" aria-describedby="rep-explain"></select><p id="rep-explain">Các hoạt động và đề xuất tạo tại đây sẽ được ghi cho mã Sale đang chọn.</p><a href="../?choose=1">Về Admin Root</a></section>
+<section id="rep-scope" class="scope" hidden><label for="scope-rep">Mã Sale đang thao tác</label><select id="scope-rep" aria-describedby="rep-explain"></select><p id="rep-explain">Các hoạt động và đề xuất tạo tại đây sẽ được ghi cho mã Sale đang chọn.</p><a id="backRootLink" href="../accounts/">Về Admin Root</a></section>
 <p id="notice" class="status" role="status">Đang tải dữ liệu của bạn…</p><button id="reload" type="button" hidden>Tải lại dữ liệu</button>
 <div id="workspace" hidden>
 <div class="stats"><div class="stat"><span>Khách phụ trách</span><strong id="n-clients"></strong></div><div class="stat"><span>Lượt ghé có ảnh</span><strong id="n-visits"></strong></div><div class="stat"><span>Việc cần theo dõi</span><strong id="n-tasks"></strong></div></div>

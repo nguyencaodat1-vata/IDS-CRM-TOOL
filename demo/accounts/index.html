@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi" data-workspace="accounts" data-demo="true"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>Tài khoản nhân sự | IDS CRM</title>
+<link rel="stylesheet" href="../assets/accounts.css"><meta name="referrer" content="no-referrer"><script src="../runtime/team.js"></script><script src="../runtime/client.js"></script></head><body>
+<a class="skip" href="#main">Đến phần quản lý tài khoản</a>
+<header><div class="head">
+  <a class="brand" id="brandHome" href="../?choose=1">IDS</a>
+  <span class="name">Admin Root · Nhân sự</span>
+  <nav class="topnav" aria-label="Điều hướng Admin Root">
+    <a id="navSale" href="../sale/">Không gian Sale</a>
+    <a id="navProposals" href="../director/#proposals">Duyệt mở điểm</a>
+    <a id="navDirector" href="../director/">Báo cáo điều hành</a>
+    <a id="navAdmin" href="../admin/">Sale Admin</a>
+    <details class="session-menu">
+      <summary>Tài khoản</summary>
+      <div class="session-panel">
+        <strong id="sessionRole">Admin Root</strong>
+        <span id="sessionIdentity">adminroot</span>
+        <a id="mySpaceLink" href="../?choose=1">Không gian của tôi</a>
+        <form id="logoutForm" method="get" action="../" target="_self"><input type="hidden" name="logout" value="1"><button type="submit">Đăng xuất</button></form>
+      </div>
+    </details>
+  </nav>
+</div></header><div class="demo-scope" data-demo-scope aria-label="Phạm vi dữ liệu">
+<span data-mode>Dữ liệu CRM mẫu</span>
+<button type="button" data-share hidden>Sao chép liên kết mời riêng</button>
+<button type="button" data-local hidden>Chuyển sang demo cá nhân</button>
+<span data-team-status role="status"></span>
+</div>
+<main id="main"><h1>Tài khoản nhân sự</h1><p class="lead">Quản lý họ và tên, vai trò, mật khẩu đăng nhập trực tiếp hoặc cấp mã kích hoạt 24 giờ cho từng nhân sự.</p>
+<div class="layout">
+<div><section class="panel" aria-labelledby="form-title"><h2 id="form-title">Thêm tên đăng nhập</h2>
+<form id="account-form"><label for="username">Tên đăng nhập IDS</label><input id="username" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ví dụ: salerep03" maxlength="40">
+<label for="fullName">Họ và tên</label><input id="fullName" name="fullName" type="text" maxlength="120" autocomplete="off" placeholder="Ví dụ: Nguyễn Văn A">
+<label for="role">Vai trò</label><select id="role" required><option value="">Chọn vai trò</option><option value="root" hidden disabled>Admin Root</option><option value="sale">Sale</option><option value="supervisor">Giám sát</option><option value="director">Giám đốc</option><option value="saleadmin">Sale Admin</option></select>
+<div id="rep-field" hidden><label for="rep">Mã Sale phụ trách</label><input id="rep" type="text" list="rep-options" autocomplete="off" maxlength="40" aria-describedby="rep-hint"><datalist id="rep-options"></datalist><span class="field-hint" id="rep-hint">Dùng mã Sale trong hồ sơ khách hàng.</span></div>
+<label for="password">Mật khẩu đăng nhập <span style="font-weight:400;color:var(--muted)">(tùy chọn)</span></label>
+<div class="pwd-row">
+  <input id="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự (để trống nếu cấp mã)">
+  <button type="button" id="toggle-pwd" aria-controls="password" aria-pressed="false">Hiện</button>
+</div>
+<span class="field-hint">Đặt mật khẩu để nhân sự đăng nhập trực tiếp, hoặc để trống và bấm <b>Cấp mã</b> một lần.</span>
+<div id="status-field" hidden><label for="status">Quyền truy cập</label><select id="status"><option value="active">Cho phép truy cập</option><option value="disabled">Ngừng truy cập</option></select></div>
+<div class="actions"><button id="save" class="primary" type="submit" disabled>Lưu tài khoản</button><button id="cancel" type="button" hidden>Hủy chỉnh sửa</button></div></form>
+<p id="feedback" class="message" role="status" aria-live="polite" hidden></p></section>
+<aside class="guidance"><strong>Hai cách giao tài khoản cho nhân sự</strong><p>1. <b>Đặt mật khẩu trực tiếp</b> ngay trên biểu mẫu để nhân sự đăng nhập tại trang Đăng nhập IDS CRM.<br>2. Hoặc chọn <b>Cấp mã</b> (hiệu lực 24 giờ) để nhân sự tự kích hoạt và tự đặt mật khẩu riêng.</p><a id="openLoginLink" href="../?choose=1">Mở trang đăng nhập</a></aside></div>
+<section class="panel" aria-labelledby="list-title"><div class="sectionhead"><h2 id="list-title">Danh sách tài khoản IDS</h2><button id="refresh" type="button">Tải lại</button></div>
+<div class="search"><label for="search">Tìm tài khoản</label><input id="search" type="search" placeholder="Tên đăng nhập, tên nhân sự hoặc mã Sale" autocomplete="off"></div>
+<p id="load-status" role="status" class="hint">Đang tải danh sách…</p>
+<section class="code-panel" id="code-panel" hidden aria-labelledby="code-caption"><h3 id="code-caption">Mã kích hoạt vừa cấp</h3><p id="code-person"></p><output id="issued-code" tabindex="0" aria-label="Mã kích hoạt"></output><p id="deadline" class="hint"></p><div class="actions"><button type="button" id="copy-code" class="primary">Sao chép mã</button><button type="button" id="close-code">Đóng</button></div><p id="copy-status" class="hint" role="status"></p></section>
+<div class="table-scroll"><table aria-label="Danh sách tên đăng nhập"><thead><tr><th scope="col">Tài khoản</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div>
+<noscript><p class="message error">Bật JavaScript để quản lý tài khoản.</p></noscript></section>
+</div></main>
+<script src="../assets/accounts.js"></script></body></html>

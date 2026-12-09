@@ -2,7 +2,7 @@
 import initSqlJs from './sql-wasm.js';
 
 const key = 'workspace';
-const repositoryName = 'ids-crm-public-demo-v2';
+const repositoryName = 'ids-crm-public-demo-v3';
 const schema = 'CREATE TABLE crm_records(kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, version INTEGER NOT NULL, PRIMARY KEY(kind,id))';
 let repositoryPromise;
 let enginePromise;

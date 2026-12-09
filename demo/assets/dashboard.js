@@ -1,4 +1,28 @@
 'use strict';
+(() => {
+ if (document.documentElement.dataset.demo) return;
+ const nativeFetch = window.fetch.bind(window);
+ const p = new URLSearchParams(location.search);
+ if (p.has('api')) {
+  const v = (p.get('api') || '').trim().replace(/\/$/, '');
+  try { if (!v || v === 'reset') localStorage.removeItem('ids-crm-api-origin'); else if (/^https?:\/\//i.test(v)) localStorage.setItem('ids-crm-api-origin', v); } catch {}
+ }
+ let apiOrigin = '';
+ try { apiOrigin = localStorage.getItem('ids-crm-api-origin') || ''; } catch {}
+ window.idsApiUrl = path => (apiOrigin && path.startsWith('/')) ? apiOrigin + path : path;
+ if (apiOrigin && apiOrigin !== location.origin) {
+  window.fetch = (input, init = {}) => {
+   const raw = typeof input === 'string' ? input : input.url;
+   const u = new URL(raw, location.href);
+   if (u.origin === location.origin && (u.pathname.startsWith('/api/') || u.pathname.startsWith('/templates/'))) {
+    const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+    try { const t = sessionStorage.getItem('ids-crm-auth-token'); if (t && !headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + t); } catch {}
+    return nativeFetch(apiOrigin + u.pathname + u.search, { ...init, headers, mode: 'cors' });
+   }
+   return nativeFetch(input, init);
+  };
+ }
+})();
 // Shared by the Sale form and the proposal review workspace.
 window.IDSProposalPhotos = (() => {
   const maxPhotos = 6;
@@ -55,7 +79,9 @@ window.IDSProposalPhotos = (() => {
   return {prepare};
 })();
 
-const adminWorkspace=document.documentElement.dataset.workspace==='admin';
+const workspaceKind=document.documentElement.dataset.workspace||location.pathname.replace(/\/+$/,'').split('/').pop()||'director';
+const adminWorkspace=workspaceKind==='admin';
+const supervisorWorkspace=workspaceKind==='supervisor';
 const source=JSON.parse(document.getElementById('data').textContent);
 const {sales}=source;
 const directory=source.directory.slice();
@@ -71,29 +97,35 @@ const line=(n,v)=>'<div class="statline"><span>'+safe(n)+'</span><b>'+v+'</b></d
 const field=(key,val)=>'<div class="field"><span>'+safe(key)+'</span><b>'+safe(val??'Chưa có dữ liệu')+'</b></div>';
 const box=(t,sub,content)=>'<section class="box"><div class="sectiontop"><div><h2>'+t+'</h2><p class="sub">'+sub+'</p></div></div>'+content+'</section>';
 const val=(label,value,detail,progress)=>'<div class="card"><span class="label">'+label+'</span><b class="big">'+value+'</b><span class="small">'+detail+'</span>'+(progress!=null?'<span class="track"><i style="width:'+Math.min(100,progress)+'%"></i></span>':'')+'</div>';
-const pr='<button type="button" data-print>In màn hình</button>';
+const pr='<button type="button" data-export-pco>Xuất CSV PCO</button><button type="button" data-print>In màn hình</button>';
+const prSimple='<button type="button" data-print>In màn hình</button>';
 let dsr='all',crmRep='all',directoryRep='all',directoryStatus='all',directoryPage=0;
 const statusLink=(v,text)=>'<button type="button" class="link" data-status="'+safe(v)+'">'+safe(text)+'</button>';
 const codeLink=(id,text)=>'<button class="link" type="button" data-code="'+safe(id)+'">'+safe(text||id)+'</button>';
+function bodEyebrow(){
+ if(workspaceRole==='supervisor'||supervisorWorkspace)return 'Giám sát kinh doanh';
+ if(workspaceRole==='root')return 'Admin Root · Điều hành';
+ return 'Ban Giám đốc';
+}
 function dashboard(){
- if(adminWorkspace)return;
+ if(adminWorkspace||(!liveReady&&!stateFailed))return;
  const directoryOpen=$('directoryBox')?.open ?? false;
  const scope=pcoScope();
  const {row,rows,isGroup}=scope;
  const roster=directory.filter(r=>crmRep==='all'||r[2]===crmRep);
  const outcomes=reportedPurchaseOutcomes(records);
  const n=roster.length,purchased=roster.filter(r=>(outcomes.get(r[0])?.buyStatus||r[10])==='Đã mua').length,unbought=roster.filter(r=>(outcomes.get(r[0])?.buyStatus||r[10])==='Chưa mua').length,contacts=roster.reduce((s,r)=>s+(r[7]||0),0);
- const pcoBody=(r)=>'<tr><td>'+safe(r[0])+'</td>'+[r[1],r[3]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[6])+'</td>'+[r[2],r[4]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[7])+'</td><td class="n">'+f(r[5])+'</td></tr>';
- $('bod').innerHTML='<div class="bar"><div><p class="eyebrow">Ban Giám đốc</p><h1>Báo cáo điều hành</h1><p class="sub">Kết quả bán hàng, chăm sóc khách hàng và tiến độ hợp đồng đầu tư.</p></div><div class="actions">'+pr+'</div></div>'+
- '<nav class="report-nav no-print" aria-label="Các phần của báo cáo"><button type="button" data-jump="pcoReport">Kết quả PCO</button><button type="button" data-jump="careReport">Chăm sóc</button><button type="button" data-jump="investmentReport">Hợp đồng đầu tư</button><button type="button" data-jump="directoryBox">Danh mục khách</button></nav><section class="box" id="pcoReport"><div class="sectiontop"><div><h2>Kết quả PCO</h2><p class="sub">'+safe(scope.caption)+'</p></div><div class="filters"><label class="control">Tháng <select id="pcoMonth">'+(scope.months.length?scope.months.map(m=>opt(m,m)).join(''):opt('','Chưa có kỳ'))+'</select></label><label class="control">Phạm vi <select id="dsr">'+scope.options+'</select></label></div></div>'+
- '<div class="cards">'+val('Sản lượng bán ra',f(row[3])+' <small>L</small>',f(row[1])+' L chỉ tiêu · '+pct(row[6]),row[6]==null?null:100*row[6])+val('Điểm bán 18 L',f(row[4])+' <small>gara</small>',f(row[2])+' gara chỉ tiêu · '+pct(row[7]),row[7]==null?null:100*row[7])+val('Phụ tùng',row[5]==null?'—':f(row[5])+' <small>chiếc</small>',row[5]==null?'Ô trống trong bảng PCO':'Số chiếc ghi trong bảng PCO')+val('DSR trong phạm vi',String(rows.length),isGroup?'Số dòng nhân viên trong phạm vi':'Dòng Sale đang chọn')+'</div>'+
+ const pcoBody=(r)=>'<tr><td>'+safe(r[0])+'</td>'+[r[1],r[3]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[6])+'</td>'+[r[2],r[4]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[7])+'</td><td class="n">'+f(r[5]??0)+'</td></tr>';
+ $('bod').innerHTML='<div class="bar"><div><p class="eyebrow">'+safe(bodEyebrow())+'</p><h1>Báo cáo điều hành</h1><p class="sub">Kết quả bán hàng, phụ tùng, công nợ và tiến độ hợp đồng đầu tư.</p></div><div class="actions">'+pr+'</div></div>'+
+ '<nav class="report-nav no-print" aria-label="Các phần của báo cáo"><button type="button" data-jump="pcoReport">Kết quả PCO</button><button type="button" data-jump="careReport">Chăm sóc</button><button type="button" data-jump="bodCommerceBox">Mua hàng & Công nợ</button><button type="button" data-jump="investmentReport">Hợp đồng đầu tư</button><button type="button" data-jump="directoryBox">Danh mục khách</button></nav><section class="box" id="pcoReport"><div class="sectiontop"><div><h2>Kết quả PCO</h2><p class="sub">'+safe(scope.caption)+'</p></div><div class="filters"><label class="control">Tháng <select id="pcoMonth">'+(scope.months.length?scope.months.map(m=>opt(m,m)).join(''):opt('','Chưa có kỳ'))+'</select></label><label class="control">Phạm vi <select id="dsr">'+scope.options+'</select></label></div></div>'+
+ '<div class="cards">'+val('Sản lượng bán ra',f(row[3])+' <small>L</small>',f(row[1])+' L chỉ tiêu · '+pct(row[6]),row[6]==null?null:100*row[6])+val('Điểm bán 18 L',f(row[4])+' <small>gara</small>',f(row[2])+' gara chỉ tiêu · '+pct(row[7]),row[7]==null?null:100*row[7])+val('Phụ tùng',f(row[5]??0)+' <small>chiếc</small>','Số chiếc phụ tùng ghi nhận trong kỳ')+val('DSR trong phạm vi',String(rows.length),isGroup?'Số dòng nhân viên trong phạm vi':'Dòng Sale đang chọn')+'</div>'+
  '<div class="scroll tablewrap"><table class="table"><thead><tr><th>DSR</th><th class="n">Chỉ tiêu (L)</th><th class="n">Đạt (L)</th><th class="n">% lít</th><th class="n">Chỉ tiêu gara</th><th class="n">Gara đạt</th><th class="n">% gara</th><th class="n">Phụ tùng (chiếc)</th></tr></thead><tbody>'+(rows.map(pcoBody).join('')||'<tr><td colspan="8" class="empty-row">Chưa có dòng nhân viên trong phạm vi này.</td></tr>')+'</tbody></table></div>'+
  scope.note+'</section><div class="report-section" id="careReport">'+bodCare()+'</div>'+
  '<div class="twocol"><section class="box"><div class="sectiontop"><div><h2>Hoạt động CRM</h2><p class="sub">Kết quả mua theo lần chăm sóc mới nhất hoặc phân loại sẵn có trong hồ sơ.</p></div><label class="control">Sale <select id="crmRep">'+opt('all','Tất cả Sale')+repOptions().map(([k,v])=>opt(k,v)).join('')+'</select></label></div>'+
  '<div class="mini"><div><b>'+n+'</b><span>Khách quản lý</span></div><div><b>'+new Set(roster.map(r=>r[2])).size+'</b><span>Sale</span></div><div><b>'+contacts+'</b><span>Lượt liên hệ</span></div><div><b>'+purchased+'</b><span>'+statusLink('Đã mua','KH đã mua')+'</span></div></div>'+
- line('Trạng thái “Chưa mua”',statusLink('Chưa mua',f(unbought)+' khách'))+line('Chưa phân loại',statusLink('Chưa phân loại',f(n-purchased-unbought)+' khách'))+line('Ghé thăm có ảnh trong nhật ký',safe(liveReady?careRows().filter(a=>a.data.photo&&(crmRep==='all'||a.data.rep===crmRep)).length:'Đang chờ dữ liệu'))+
- '<details><summary>Xem phạm vi số liệu CRM</summary><p class="hint">Tệp hoạt động ghi số lượt liên hệ và nhãn mua do Sale nhập. Lượt ghé có ảnh cần mã lượt và ảnh chụp trong phiên. Không có thời gian chốt chung giữa các sheet.</p></details></section>'+
- box('Mua hàng và công nợ','Tra cứu theo mã khách hàng.', '<p>Xem ngày mua gần nhất, sản lượng từng tháng theo sản phẩm và dư nợ từng chứng từ.</p><a class="back-bod" href="#customer">Tra cứu khách hàng</a>')+
+ line('Trạng thái “Chưa mua”',statusLink('Chưa mua',f(unbought)+' khách'))+line('Chưa phân loại',statusLink('Chưa phân loại',f(n-purchased-unbought)+' khách'))+line('Ghé thăm có ảnh trong nhật ký',safe(liveReady?careRows().filter(a=>a.data.photo&&(crmRep==='all'||a.data.rep===crmRep)).length:'0'))+
+ '<details><summary>Xem phạm vi số liệu CRM</summary><p class="hint">Tệp hoạt động ghi số lượt liên hệ và nhãn mua do Sale nhập. Lượt ghé có ảnh cần mã lượt và ảnh chụp trong phiên.</p></details></section>'+
+ '<div id="bodCommerceBox">'+box('Mua hàng và tuổi nợ phải thu','Đang tổng hợp chứng từ…','<p class="hint">Đang tải số liệu mua hàng và công nợ…</p>')+'</div>'+
  '</div><div class="report-section" id="investmentReport">'+investmentList()+'</div>'+
  '<details class="box no-print" id="directoryBox"'+(directoryOpen?' open':'')+'><summary>Danh mục tra cứu · '+f(directory.length)+' mã CRM</summary><p class="hint">Chọn mã để mở báo cáo của đúng khách hàng.</p><div class="picker"><label for="directoryRep">Sale phụ trách</label><select id="directoryRep">'+opt('all','Tất cả Sale')+repOptions().map(([k,v])=>opt(k,v)).join('')+'</select><label for="directoryStatus">Trạng thái mua</label><select id="directoryStatus">'+opt('all','Tất cả trạng thái')+['Đã mua','Chưa mua','Chưa phân loại'].map(s=>opt(s,s)).join('')+'</select><button class="link" type="button" id="resetDir">Xóa bộ lọc</button></div><div id="directoryTable"></div></details>';
  $('pcoMonth').value=month; $('pcoMonth').disabled=!scope.months.length; $('dsr').disabled=!scope.months.length; $('pcoMonth').onchange=e=>{month=e.target.value;dsr='all';dashboard()};
@@ -104,6 +136,7 @@ function dashboard(){
  $('directoryStatus').onchange=e=>{directoryStatus=e.target.value;directoryPage=0;showDirectory()};
  $('resetDir').onclick=()=>{directoryRep='all';directoryStatus='all';directoryPage=0;$('directoryRep').value='all';$('directoryStatus').value='all';showDirectory()};
  showDirectory();
+ if(liveReady && typeof loadBodCommerceSummary==='function')loadBodCommerceSummary(crmRep,$('bodCommerceBox'));
 }
 function showDirectory(){
  const outcomes=reportedPurchaseOutcomes(records);
@@ -125,7 +158,7 @@ function customerPage(id,status){
  const r=byCode.get(id)?.[0],name=r?.[1]||id;
  const recentOutcome=reportedPurchaseOutcomes(records).get(id);
  const crmStatus=recentOutcome?.buyStatus||(r?r[10]||'Chưa phân loại':'Chưa có bản ghi CRM theo mã');
- view.innerHTML='<div class="bar"><div><p class="eyebrow">Báo cáo khách hàng</p><h1>'+safe(name)+'</h1><div class="metas"><span class="code">Mã '+safe(id)+'</span><span>'+safe(r?.[4]||'')+'</span><span>·</span><span>'+safe(r?'CRM · '+repLabel(r[2]):'Nguồn hợp đồng đầu tư')+'</span></div></div><div class="actions"><a class="back-bod" href="./#bod">Về báo cáo điều hành</a>'+pr+'</div></div>'+
+ view.innerHTML='<div class="bar"><div><p class="eyebrow">Báo cáo khách hàng</p><h1>'+safe(name)+'</h1><div class="metas"><span class="code">Mã '+safe(id)+'</span><span>'+safe(r?.[4]||'')+'</span><span>·</span><span>'+safe(r?'CRM · '+repLabel(r[2]):'Nguồn hợp đồng đầu tư')+'</span></div></div><div class="actions"><a class="back-bod" href="#bod">Về báo cáo điều hành</a>'+prSimple+'</div></div>'+
  '<div id="customerCommerce" class="twocol" aria-label="Mua hàng và công nợ"><p class="hint" role="status">Đang tải giao dịch và công nợ…</p></div>'+
  customerCare(id)+investmentPanel(id)+'<div class="twocol">'+box('Hồ sơ và chăm sóc',r?'Thông tin trong hồ sơ CRM.':'Hồ sơ từ mẫu hợp đồng đầu tư.',
  field('Sale phụ trách',r?repLabel(r[2]):'Chưa xác định')+field('Loại hình kinh doanh',r?.[3]||'Chưa ghi nhận')+field(recentOutcome?'Kết quả mua ở lần chăm sóc gần nhất':'Tình trạng mua trong hồ sơ',crmStatus)+(recentOutcome?.reasonLabel?field('Lý do chưa mua',recentOutcome.reasonLabel):'')+(r?field('Phản hồi ghi nhận',r[11]||'Chưa ghi nhận')+field('Liên hệ trong hồ sơ',r[6])+field('Lượt liên hệ trong hồ sơ',r[7]):field('Liên hệ trong hồ sơ CRM','Chưa có dữ liệu gốc'))+
@@ -134,7 +167,7 @@ function customerPage(id,status){
  field('Chỉ tiêu (lít)',r?f(r[8])+' L':'Chưa có bản giao chỉ tiêu')+field('Thực đạt',r&&r[9]!=null?f(r[9])+ ' L':'Chưa nhập')+field('Tỷ lệ hoàn thành',r&&r[8]>0&&r[9]!=null?pct(r[9]/r[8]):'Chưa đủ cơ sở tính')+
  '<p class="hint">Chỉ tiêu trong hồ sơ CRM được theo dõi riêng với cam kết của hợp đồng đầu tư.</p>')+'</div>'+
  '<div>'+
- (investments().some(c=>c.id===id)?box('Việc cần theo dõi','Theo biểu xác nhận của NPP IDS.','<p class="hint">Tiếp tục hoàn thành sản lượng cam kết còn lại của hợp đồng. Nhân sự phụ trách và hạn xử lý chưa có trong mẫu.</p>'):box('Đầu tư và sản lượng','Tra đúng mã trong hồ sơ hợp đồng.',miss('Chưa có hồ sơ khớp mã')+'<p class="hint">Chưa xác định khoản đầu tư, cam kết và sản lượng đủ điều kiện của khách này.</p>'))+'</div>';
+ (investments().some(c=>c.id===id)?box('Việc cần theo dõi','Theo biểu xác nhận của NPP IDS.','<p class="hint">Tiếp tục hoàn thành sản lượng cam kết còn lại của hợp đồng.</p>'):box('Đầu tư và sản lượng','Tra đúng mã trong hồ sơ hợp đồng.',miss('Chưa có hồ sơ khớp mã')+'<p class="hint">Chưa xác định khoản đầu tư, cam kết và sản lượng đủ điều kiện của khách này.</p>'))+'</div>';
  bindMatrix(id);
  loadCustomerCommerceReport(id,$('customerCommerce'));
 }
@@ -146,6 +179,7 @@ function clearValidation(){
 }
 
 function route(){
+ if(!liveReady&&!stateFailed)return;
  const hash=location.hash;
  if(!adminWorkspace&&hash.split('/')[0]==='#admin'){
   location.replace('../admin/');
@@ -189,7 +223,7 @@ function route(){
  }
  if(view==='bod'){
   $('code').value='';
-  document.title='IDS | Báo cáo điều hành';
+  document.title=workspaceRole==='supervisor'||supervisorWorkspace?'IDS | Báo cáo giám sát':'IDS | Báo cáo điều hành';
   return;
  }
  let id='';
@@ -212,8 +246,7 @@ function navigate(hash){
 function openCode(code){
  navigate('#customer/'+encodeURIComponent(code));
  const heading=$('customer').querySelector('h1');
- heading.tabIndex=-1;
- heading.focus({preventScroll:true});
+ if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
 }
 
 $('code').addEventListener('input',clearValidation);
@@ -233,7 +266,7 @@ $('searchForm').addEventListener('submit',event=>{
 });
 
 document.addEventListener('click',event=>{
- const link=event.target.closest('#workNav a,a.back-bod[href="./#bod"]');
+ const link=event.target.closest('#workNav a,a.back-bod[href="#bod"]');
  if(!adminWorkspace&&link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
   event.preventDefault();
   navigate(link.hash);
@@ -244,6 +277,7 @@ document.addEventListener('click',event=>{
  if(!button)return;
  if(button.dataset.jump){
   const target=$(button.dataset.jump);
+  if(!target)return;
   if(target.tagName==='DETAILS')target.open=true;
   const heading=target.querySelector('h2,summary')||target;
   if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;
@@ -282,6 +316,8 @@ let records=[],isAdmin=false,liveReady=false,stateFailed=false,month='';
 let adminTab='customer',adminSearch='',adminPageNo=0;
 let careTab='care',repFilter='all',kindFilter='all',textFilter='';
 let stream=null,captured=null,formSession=0;
+const mediaUrl=p=>typeof window.demoMediaUrl==='function'?window.demoMediaUrl(p):(typeof window.idsApiUrl==='function'?window.idsApiUrl(p):p);
+const cleanEmail=e=>(e&&!/@(example\.invalid|ids\.local)$/i.test(e))?e:'';
 const repPattern=/^[A-Za-z0-9_-]{1,40}$/;
 const repName=code=>Object.hasOwn(sales,code)?sales[code]:code;
 const repLabel=code=>{
@@ -310,7 +346,7 @@ const careRows=()=>group('care').sort((a,b)=>b.data.at.localeCompare(a.data.at))
 const action=(key,label,id='',primary=false)=>!adminWorkspace && (key==='new-care'||key==='new-proposal') ? '' : '<button type="button" data-action="'+safe(key)+'" data-id="'+safe(id)+'" class="'+(primary?'act':'')+'">'+safe(label)+'</button>';
 const linkBtn=(hash,text)=>'<a class="back-bod" href="'+hash+'">'+safe(text)+'</a>';
 const noRows=text=>'<p class="hint">'+safe(text)+'</p>';
-const emptyState=()=>liveReady?'Chưa có hoạt động được ghi trên website.':stateFailed?'Chưa tải được dữ liệu.':'Đang chờ dữ liệu từ máy chủ.';
+const emptyState=()=>liveReady?'Chưa có hoạt động được ghi trên website.':stateFailed?'Chưa tải được dữ liệu.':'Đang tải dữ liệu…';
 function mergeBase(kind,base){
  const map=new Map(base.map(r=>[r.id,r]));
  for(const r of group(kind))map.set(r.id,r);
@@ -368,7 +404,22 @@ function pcoScope(){
   note='<p class="hint">Tổng này cộng các dòng nhân viên. Chọn từng nhóm để đối chiếu với dòng tổng nhóm đã nhập.</p>';
  }
  const options=opt('all','Tất cả nhân viên')+groups.map(g=>opt('group:'+g,'Nhóm '+g)).join('')+members.map(r=>opt(r.id,r.data.name)).join('');
- return {row:result,rows:selected?[toPco(selected)]:details.map(toPco),isGroup:!selected,months,options,caption:month?month+' · '+(selected?selected.data.name:scopeLabel):'Chưa có dữ liệu PCO.',note};
+ return {row:result,rows:selected?[toPco(selected)]:details.map(toPco),isGroup:!selected,months,options,caption:month?month+' · '+(selected?selected.data.name:scopeLabel):'Chưa có dữ liệu PCO cho kỳ này.',note};
+}
+function exportPcoCsv(){
+ const scope=pcoScope();
+ if(!scope.rows.length){syncMessage('Chưa có dữ liệu PCO để xuất.');return}
+ const pctNum=v=>v==null?'':(v*100).toFixed(1)+'%';
+ const rows=scope.rows.map(r=>[scope.caption.split(' · ')[0]||month,r[0],r[1]??'',r[3]??'',pctNum(r[6]),r[2]??'',r[4]??'',pctNum(r[7]),r[5]??'']);
+ if(scope.isGroup&&scope.rows.length>1){
+  const t=scope.row;
+  rows.push([month,t[0],t[1]??'',t[3]??'',pctNum(t[6]),t[2]??'',t[4]??'',pctNum(t[7]),t[5]??'']);
+ }
+ commerceAdmin.csvDownload(
+  'IDS_PCO_'+(month||'bao_cao')+'.csv',
+  ['Kỳ báo cáo','DSR / Phạm vi','Chỉ tiêu (L)','Đạt (L)','% lít','Chỉ tiêu gara','Gara đạt (≥18L)','% gara','Phụ tùng (chiếc)'],
+  rows
+ );
 }
 function investments(){return group('investment')}
 function totalOf(d){return Object.values(d.matrix).flat(2).reduce((s,x)=>s+(x||0),0)}
@@ -385,7 +436,8 @@ function bindMatrix(id){
 }
 function entry(r,showCustomer=true){
  const d=r.data;
- return '<article class="entry"><strong>'+safe(d.type)+'</strong> · '+safe(stamp(d.at))+' · '+safe(repName(d.rep))+(showCustomer?' · '+codeLink(d.code,nameOf(d.code)):'')+'<p>'+safe(d.summary)+'</p>'+(d.buyStatus?'<p><small>Kết quả mua hàng trong lần chăm sóc</small> <strong>'+safe(d.buyStatus)+'</strong>'+(d.reasonLabel?' · '+safe(d.reasonLabel):'')+'</p>':'')+(d.next?'<p><small>Tiếp theo</small> '+safe(d.next)+(d.due?' · '+vnDate(d.due):'')+(d.done?' · Đã xong':' · Đang theo dõi')+'</p>':'')+(d.photo?'<a href="'+window.demoMediaUrl('/api/photo/'+encodeURIComponent(r.id))+'" target="_blank" rel="noopener"><img loading="lazy" alt="Ảnh ghé thăm '+safe(nameOf(d.code))+'" src="'+window.demoMediaUrl('/api/photo/'+encodeURIComponent(r.id))+'"></a>':'')+'</article>';
+ const photoSrc=d.photo?mediaUrl('/api/photo/'+encodeURIComponent(r.id)):'';
+ return '<article class="entry"><strong>'+safe(d.type)+'</strong> · '+safe(stamp(d.at))+' · '+safe(repName(d.rep))+(showCustomer?' · '+codeLink(d.code,nameOf(d.code)):'')+'<p>'+safe(d.summary)+'</p>'+(d.buyStatus?'<p><small>Kết quả mua hàng trong lần chăm sóc</small> <strong>'+safe(d.buyStatus)+'</strong>'+(d.reasonLabel?' · '+safe(d.reasonLabel):'')+'</p>':'')+(d.next?'<p><small>Tiếp theo</small> '+safe(d.next)+(d.due?' · '+vnDate(d.due):'')+(d.done?' · Đã xong':' · Đang theo dõi')+'</p>':'')+(d.photo?'<a href="'+photoSrc+'" target="_blank" rel="noopener"><img loading="lazy" alt="Ảnh ghé thăm '+safe(nameOf(d.code))+'" src="'+photoSrc+'"></a>':'')+'</article>';
 }
 function legacy(r){return '<article class="entry"><span class="origin">Hồ sơ CRM</span> · '+safe(r[6]||'Chưa ghi ngày')+' · '+codeLink(r[0],r[1])+'<p>'+safe([r[10],r[11]].filter(Boolean).join(' · ')||'Chưa ghi nội dung liên hệ')+'</p><small>'+safe(repName(r[2]))+' · '+f(r[7])+' lượt trong hồ sơ</small></article>'}
 function kpis(rows){return '<div class="care-kpis">'+[[rows.length,'hoạt động'],[rows.filter(r=>r.data.photo).length,'ghé có ảnh'],[rows.filter(r=>r.data.next&&!r.data.done).length,'việc cần theo dõi']].map(([v,n])=>'<span><b>'+v+'</b> '+n+'</span>').join('')+'</div>'}
@@ -401,11 +453,11 @@ function customerCare(id){
 function selection(items,selected){return items.map(v=>{const [k,n]=Array.isArray(v)?v:[v,v];return '<option value="'+safe(k)+'" '+(k===selected?'selected':'')+'>'+safe(n)+'</option>'}).join('')}
 function tabs(items,active,scope){return '<div class="tabs">'+items.map(([k,n])=>'<button data-tab="'+k+'" data-scope="'+scope+'" aria-pressed="'+(active===k)+'">'+safe(n)+'</button>').join('')+'</div>'}
 const roleNames={root:'Admin Root',saleadmin:'Sale Admin',director:'Giám đốc',supervisor:'Giám sát',sale:'Sale'};
-let canReviewProposals=false, workspaceRole='', proposalStatus='all', proposalRep='all', proposalQuery='', proposalPageNo=0, proposalFiles=null;
+let canReviewProposals=false, workspaceRole='', authSource='', proposalStatus='all', proposalRep='all', proposalQuery='', proposalPageNo=0, proposalFiles=null;
 const proposalSize=12, photoLimit=6;
 const isPending=r=>r.data.status===statuses[0];
 const evidence=d=>Array.isArray(d.photos)?d.photos.filter(p=>p&&p.id):[];
-function proposalImage(id,photo){return window.demoMediaUrl('/api/proposals/'+encodeURIComponent(id)+'/photos/'+encodeURIComponent(photo.id))}
+function proposalImage(id,photo){return mediaUrl('/api/proposals/'+encodeURIComponent(id)+'/photos/'+encodeURIComponent(photo.id))}
 function proposalBadge(status){
  const key=status===statuses[1]?'approved':status===statuses[2]?'rejected':'pending';
  return '<span class="proposal-status '+key+'">'+safe(status||statuses[0])+'</span>';
@@ -559,12 +611,17 @@ function renderCareList(){
 }
 function adminRecords(){switch(adminTab){case 'customer':return customerRecords();case 'investment':return investments();case 'pco':return pcoRecords();case 'care':return careRows();default:return group(adminTab)}}
 function adminPage(){
- if(!liveReady||!isAdmin){$('admin').innerHTML=noRows(liveReady?'Trang này dành cho Sale Admin và Admin Root.':stateFailed?'Chưa tải được dữ liệu quản trị.':'Đang chờ dữ liệu quản trị.');return}
+ if(!liveReady||!isAdmin){$('admin').innerHTML=noRows(liveReady?'Trang này dành cho Sale Admin và Admin Root.':stateFailed?'Chưa tải được dữ liệu quản trị.':'Đang tải dữ liệu quản trị…');return}
  if(['purchases','debts','reasons'].includes(adminTab)){commerceAdmin.mount(adminTab);return}
  if(adminTab==='proposal'){
   $('admin').innerHTML='<div class="bar"><div><p class="eyebrow">'+safe(roleNames[workspaceRole])+'</p><h1>Đề xuất mở điểm</h1><p class="sub">Quản lý hồ sơ mở điểm và bổ sung ảnh cửa hàng.</p></div></div>'+tabs(Object.entries(labels),adminTab,'admin')+'<section class="box" id="proposalQueue"></section>';mountProposalQueue();return;
  }
- $('admin').innerHTML='<div class="bar"><div><p class="eyebrow">'+safe(roleNames[workspaceRole])+'</p><h1>Quản trị dữ liệu</h1></div></div>'+tabs(Object.entries(labels),adminTab,'admin')+'<section class="box"><div class="tools"><input id="adminSearch" aria-label="Tìm trong danh mục" placeholder="Tìm theo mã, tên hoặc Sale" value="'+safe(adminSearch)+'"><div class="actions">'+(adminTab==='customer'?action('import','Nhập CSV')+' ':'')+action('new-'+adminTab,'Thêm '+labels[adminTab].toLowerCase(),'',true)+'</div></div><div id="adminTable"></div></section>';
+ const emptyStarter = adminTab==='customer' && customerRecords().length===0
+  ? '<div class="aside-note" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px"><span>Danh mục khách hàng đang trống. Bạn có thể nhập tệp CSV khách hàng thực tế hoặc nạp nhanh bộ dữ liệu mẫu IDS (khách hàng, hóa đơn dầu & phụ tùng, công nợ, PCO, hợp đồng đầu tư) để kiểm tra quy trình.</span>'+action('bootstrap-sample','Nạp dữ liệu mẫu IDS')+'</div>'
+  : '';
+ const extraActions = (adminTab==='customer'?action('import','Nhập CSV')+' ':'') +
+  (adminTab==='pco'?action('sync-pco','Tổng hợp PCO từ giao dịch')+' ':'');
+ $('admin').innerHTML='<div class="bar"><div><p class="eyebrow">'+safe(roleNames[workspaceRole])+'</p><h1>Quản trị dữ liệu</h1></div></div>'+tabs(Object.entries(labels),adminTab,'admin')+'<section class="box">'+emptyStarter+'<div class="tools"><input id="adminSearch" aria-label="Tìm trong danh mục" placeholder="Tìm theo mã, tên hoặc Sale" value="'+safe(adminSearch)+'"><div class="actions">'+extraActions+action('new-'+adminTab,'Thêm '+labels[adminTab].toLowerCase(),'',true)+'</div></div><div id="adminTable"></div></section>';
  $('adminSearch').oninput=e=>{adminSearch=e.target.value;adminPageNo=0;adminList()};adminList();
 }
 function adminList(){
@@ -574,10 +631,63 @@ function adminList(){
  case 'care':a=d.code;b=nameOf(d.code);c=[d.type,stamp(d.at),repName(d.rep)].join(' · ');break;
  case 'proposal':a=d.status;b=d.name;c=d.area+' · '+repName(d.rep);break;
  case 'investment':a=d.code;b=nameOf(d.code);c=vnDate(d.start)+' – '+vnDate(d.end);break;
- case 'pco':a=d.month;b=d.name;c=f(d.actual)+' L · '+f(d.points)+' gara';break;
+ case 'pco':a=d.month;b=d.name;c=f(d.actual)+' L · '+f(d.points)+' gara'+(d.parts!=null?' · '+f(d.parts)+' phụ tùng':'');break;
  }return {r,a,b,c}}).filter(x=>matches([x.a,x.b,x.c].join(' '),adminSearch));
  const start=adminPageNo*15;
  $('adminTable').innerHTML='<div class="scroll"><table class="table admin-table"><thead><tr><th>'+({pco:'Kỳ',proposal:'Trạng thái'}[adminTab]||'Mã khách')+'</th><th>'+ (adminTab==='pco'?'DSR / Nhóm':'Tên khách hàng')+'</th><th>Chi tiết</th><th></th></tr></thead><tbody>'+rows.slice(start,start+15).map(({r,a,b,c})=>'<tr><td>'+safe(a)+'</td><td class="wrap">'+safe(b)+'</td><td class="wrap">'+safe(c)+'</td><td>'+action('edit-'+adminTab,'Chỉnh sửa',r.id)+'</td></tr>').join('')+(rows.length?'':'<tr><td colspan="4" class="empty-row">Không có bản ghi phù hợp.</td></tr>')+'</tbody></table></div><div class="pager"><span>'+(rows.length?start+1:0)+'–'+Math.min(start+15,rows.length)+' / '+rows.length+'</span><div><button data-page="-1" '+(!start?'disabled':'')+'>Trước</button><button data-page="1" '+(start+15>=rows.length?'disabled':'')+'>Sau</button></div></div>';
+}
+function openSyncPco(){
+ if(!adminWorkspace||!isAdmin||!liveReady)return;
+ const defaultMonth=month||localDay().slice(0,7);
+ const form=editorShell('Tổng hợp PCO từ giao dịch mua hàng',
+  input('month','Tháng cần tổng hợp',defaultMonth,'month','required')+
+  input('groupName','Tên nhóm báo cáo','Đội kinh doanh IDS','text','required maxlength="180"')+
+  '<p class="wide hint">Hệ thống tự động cộng Chỉ tiêu (L) và số lượng khách từ danh mục khách hàng, tính Sản lượng đạt (L), số Gara đạt ≥ 18 L và số Phụ tùng (chiếc) từ lịch sử hóa đơn mua hàng trong tháng cho từng mã Sale và dòng Tổng nhóm.</p>',
+  'Tổng hợp PCO');
+ form.onsubmit=async e=>{
+  e.preventDefault();if(form.dataset.sending)return;
+  form.dataset.sending='yes';$('submitRecord').disabled=true;formError('');
+  try{
+   const body={month:form.elements.month.value,groupName:form.elements.groupName.value.trim()};
+   const res=await api('/api/commerce/pco/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   records=records.filter(r=>!(r.kind==='pco'&&r.data.month===res.month));
+   records.push(...res.rows);
+   month=res.month;dsr='all';
+   $('editor').close();dashboard();adminPage();
+   syncMessage('Đã tổng hợp PCO kỳ '+res.month+' cho '+res.count+' mã Sale.');
+  }catch(err){formError(err.message)}
+  finally{delete form.dataset.sending;if($('submitRecord'))$('submitRecord').disabled=false}
+ };
+}
+async function runBootstrapSample(){
+ if(!adminWorkspace||!isAdmin||!liveReady)return;
+ if(!window.confirm('Nạp bộ dữ liệu mẫu IDS (8 khách hàng, hóa đơn dầu & phụ tùng, công nợ, PCO 3 kỳ, hợp đồng đầu tư và đề xuất mở điểm)?'))return;
+ try{
+  const res=await api('/api/bootstrap-sample',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  await loadState();
+  syncMessage('Đã nạp dữ liệu mẫu IDS: '+res.customers+' khách hàng, '+res.purchases+' dòng hóa đơn, '+res.debts+' chứng từ công nợ.');
+ }catch(err){syncMessage(err.message,true)}
+}
+function openChangePassword(){
+ const form=editorShell('Đổi mật khẩu đăng nhập',
+  input('currentPassword','Mật khẩu hiện tại','','password','required minlength="1" maxlength="128" autocomplete="current-password"')+
+  input('newPassword','Mật khẩu mới (ít nhất 8 ký tự)','','password','required minlength="8" maxlength="128" autocomplete="new-password"')+
+  input('confirmPassword','Nhập lại mật khẩu mới','','password','required minlength="8" maxlength="128" autocomplete="new-password"'),
+  'Cập nhật mật khẩu');
+ form.onsubmit=async e=>{
+  e.preventDefault();if(form.dataset.sending)return;
+  const currentPassword=form.elements.currentPassword.value;
+  const newPassword=form.elements.newPassword.value;
+  const confirmPassword=form.elements.confirmPassword.value;
+  if(newPassword!==confirmPassword){formError('Mật khẩu nhập lại chưa khớp.');return}
+  form.dataset.sending='yes';$('submitRecord').disabled=true;formError('');
+  try{
+   const res=await api('/api/auth/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentPassword,newPassword})});
+   if(res.token){try{sessionStorage.setItem('ids-crm-auth-token',res.token)}catch{}}
+   $('editor').close();syncMessage('Đã cập nhật mật khẩu đăng nhập.');
+  }catch(err){formError(err.message)}
+  finally{delete form.dataset.sending;if($('submitRecord'))$('submitRecord').disabled=false}
+ };
 }
 function input(key,label,value='',type='text',attrs=''){
  return '<label>'+safe(label)+'<input name="'+key+'" type="'+type+'" value="'+safe(value??'')+'" '+attrs+'></label>';
@@ -708,8 +818,8 @@ function editRecord(kind,id,create,preset){
    records=records.filter(r=>r.kind!==kind||r.id!==key);records.push(result.row);
    if(kind==='pco'){month=data.month;dsr=data.isGroupTotal?'group:'+data.groupName:key}
    if(kind==='care'){careTab='care';kindFilter='all';repFilter='all';textFilter=''}
-   if(kind==='proposal'){proposalStatus='all';proposalRep='all';proposalQuery='';proposalPageNo=0;clearProposalFiles()}
    if(kind===adminTab){adminSearch=kind==='customer'?key:'';adminPageNo=0}
+   if(kind==='proposal'){proposalStatus='all';proposalRep='all';proposalQuery='';proposalPageNo=0;clearProposalFiles()}
    $('editor').close();updateDirectory();dashboard();route();syncMessage('Đã lưu '+labels[kind].toLowerCase()+'.');
   }catch(error){if(kind==='proposal'&&!create)showProposalError(error,key);else formError(error.message)}
   finally{sending=false;if($('submitRecord'))$('submitRecord').disabled=false}
@@ -717,16 +827,24 @@ function editRecord(kind,id,create,preset){
 }
 async function api(url,opts={}){
  let res;try{res=await fetch(url,{...opts,cache:'no-store'})}catch{throw Error('Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')}
+ if(res.status===401&&!document.documentElement.dataset.demo){location.replace('/login');throw Error('Phiên đăng nhập đã hết hạn.');}
  let result;try{result=await res.json()}catch{throw Error('Phiên đăng nhập hoặc kết nối đã gián đoạn. Vui lòng tải lại trang.')}
  if(!res.ok){const error=Error(result.error||'Chưa hoàn tất yêu cầu.');error.status=res.status;error.result=result;throw error}return result;
 }
 function syncMessage(message,retry=false){$('sync').innerHTML=safe(message)+(retry?' '+action('reload','Tải lại dữ liệu'):'')}
 async function loadState(){
  try{
-  const result=await api('/api/state');records=result.rows;isAdmin=result.admin;workspaceRole=result.role;canReviewProposals=!!result.canReview;liveReady=true;stateFailed=false;
+  const result=await api('/api/state');
+  records=result.rows;isAdmin=result.admin;workspaceRole=result.role;authSource=result.authSource||'';
+  canReviewProposals=!!result.canReview;liveReady=true;stateFailed=false;
+  if($('startup'))$('startup').hidden=true;
   if(typeof syncWorkspaceNavigation==='function')syncWorkspaceNavigation(result);
   updateDirectory();dashboard();route();syncMessage('');
- }catch(error){liveReady=false;stateFailed=true;isAdmin=false;canReviewProposals=false;records=[];route();syncMessage(error.message,true)}
+ }catch(error){
+  liveReady=false;stateFailed=true;isAdmin=false;canReviewProposals=false;records=[];
+  if($('startup'))$('startup').hidden=true;
+  dashboard();route();syncMessage(error.message,true);
+ }
 }
 function parseCsv(text){
  const raw=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n');const sep=raw.split('\n')[0].includes(';')?';':',';
@@ -756,6 +874,8 @@ $('editor').addEventListener('cancel',e=>{if($('editor').dataset.sending||$('rec
 document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;
  if(t.hasAttribute('data-close')){if(!$('editor').dataset.sending&&!$('recordForm')?.dataset.sending)$('editor').close();return}
+ if(t.hasAttribute('data-export-pco')){exportPcoCsv();return}
+ if(t.id==='changePwdBtn'){openChangePassword();return}
  if(t.dataset.proposalStatus){proposalStatus=t.dataset.proposalStatus;proposalPageNo=0;renderProposals();return}
  if(t.dataset.proposalPage){proposalPageNo+=Number(t.dataset.proposalPage);renderProposals();return}
  if(t.dataset.scope==='admin'&&adminWorkspace){navigate('#data/'+t.dataset.tab);return}
@@ -769,6 +889,8 @@ document.addEventListener('click',e=>{
  else if(a==='append-photo')appendProposalPhotos(t.dataset.id);
  else if(a==='refresh-proposal'){const id=t.dataset.id;loadState().then(()=>{if(liveReady)viewProposal(id)})}
  else if(a==='reload')loadState();else if(a==='import')importCustomers();
+ else if(a==='sync-pco')openSyncPco();
+ else if(a==='bootstrap-sample')runBootstrapSample();
  else if(a.startsWith('new-'))editRecord(a.slice(4),'',true,t.dataset.id);else if(a.startsWith('edit-'))editRecord(a.slice(5),t.dataset.id,false);
 });
 
@@ -783,6 +905,47 @@ function reportedPurchaseOutcomes(rows) {
   }
  }
  return latest;
+}
+
+let bodSummaryTicket = 0;
+async function loadBodCommerceSummary(rep, host) {
+ if (!host) return;
+ const ticket = ++bodSummaryTicket;
+ try {
+  const params = new URLSearchParams();
+  if (rep && rep !== 'all') params.set('rep', rep);
+  if (month) params.set('month', month);
+  const query = params.toString() ? '?' + params.toString() : '';
+  const summary = await api('/api/commerce/summary' + query);
+  if (!host.isConnected || ticket !== bodSummaryTicket) return;
+  const money = value => new Intl.NumberFormat('vi-VN', {style:'currency', currency:'VND'}).format(value);
+  const volume = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:6});
+  const monthLabel = summary.month ? summary.month.slice(5) + '/' + summary.month.slice(0,4) : 'kỳ hiện tại';
+  let body = line('Sản lượng hóa đơn (' + monthLabel + ')', safe(volume.format(summary.monthlyLiters)) + ' L' + (summary.monthlyParts ? ' · ' + safe(f(summary.monthlyParts)) + ' phụ tùng' : '')) +
+   line('Khách mua trong kỳ / Đạt ≥ 18 L', safe(f(summary.buyingCustomers)) + ' khách / ' + safe(f(summary.qualifiedGarages18L)) + ' gara') +
+   line('Tổng dư nợ phải thu (' + summary.invoiceCount + ' HĐ)', safe(money(summary.totalOutstanding))) +
+   line('Nợ quá hạn (' + summary.overdueInvoiceCount + ' HĐ)', '<span class="'+(summary.overdueInvoiceCount?'warn':'')+'">'+safe(money(summary.overdueOutstanding))+'</span>') +
+   line('Tuổi nợ · Còn hạn / 1–30 ngày / >30 ngày',
+    safe(f(summary.aging.current.count)) + ' / ' + safe(f(summary.aging.overdue1To30.count)) + ' / ' + safe(f(summary.aging.overdueOver30.count)) + ' HĐ');
+
+  if (summary.topOverdue?.length) {
+   body += '<details><summary>Khách có công nợ quá hạn cần lưu ý (' + summary.topOverdue.length + ')</summary>' +
+    summary.topOverdue.map(item =>
+     '<div class="statline">' + codeLink(item.code, item.name + ' · ' + item.code) +
+     '<b class="warn">' + safe(money(item.overdueAmount)) + ' · ' + safe(f(item.maxDaysOverdue)) + ' ngày</b></div>'
+    ).join('') + '</details>';
+  }
+  if (summary.topReasons?.length) {
+   body += '<details><summary>Lý do chưa mua phổ biến</summary>' +
+    summary.topReasons.slice(0, 4).map(r => line(r.label, safe(f(r.count)) + ' khách')).join('') + '</details>';
+  }
+  body += '<p class="hint" style="margin-top:10px"><a class="back-bod" href="#customer">Tra cứu chi tiết theo mã khách hàng</a></p>';
+  host.innerHTML = box('Mua hàng và tuổi nợ phải thu', 'Tổng hợp chứng từ tính đến ' + safe(vnDate(summary.asOf)) + '.', body);
+ } catch {
+  if (!host.isConnected || ticket !== bodSummaryTicket) return;
+  host.innerHTML = box('Mua hàng và công nợ', 'Tra cứu theo mã khách hàng.',
+   '<p>Xem ngày mua gần nhất, sản lượng từng tháng theo sản phẩm và dư nợ từng chứng từ.</p><a class="back-bod" href="#customer">Tra cứu khách hàng</a>');
+ }
 }
 
 async function loadCustomerCommerceReport(code, host) {
@@ -815,7 +978,7 @@ async function loadCustomerCommerceReport(code, host) {
      safe(money(d.outstanding))+'</td><td>'+safe(d.status)+(d.daysOverdue>0?' · '+safe(f(d.daysOverdue))+' ngày':'')+
      '</td><td class="wrap">'+safe(d.note || '—')+'</td></tr>').join('')+'</tbody></table></div>';
   }
-  host.innerHTML = box('Lịch sử mua hàng', 'Sản lượng theo tháng và sản phẩm (lít).', purchases) +
+  host.innerHTML = box('Lịch sử mua hàng', 'Sản lượng theo tháng, sản phẩm (lít) và phụ tùng (chiếc).', purchases) +
    box('Công nợ', 'Số ngày quá hạn tính đến '+safe(vnDate(report.asOf))+'.', balances);
   const selector = host.querySelector('[data-report-month]');
   if (!selector) return;
@@ -823,10 +986,12 @@ async function loadCustomerCommerceReport(code, host) {
   selector.innerHTML = [...byMonth.keys()].sort().reverse().map(m=>opt(m,m.slice(5)+'/'+m.slice(0,4))).join('');
   function productsForMonth() {
    const current = byMonth.get(selector.value);
-   host.querySelector('[data-report-products]').innerHTML = line('Sản lượng tháng', safe(volume.format(current.liters))+' L') +
-    '<div class="scroll"><table class="table"><thead><tr><th>SKU</th><th>Sản phẩm</th><th class="n">Lít</th></tr></thead><tbody>' +
+   const hasParts = current.products.some(p => (p.parts || 0) > 0);
+   host.querySelector('[data-report-products]').innerHTML =
+    line('Sản lượng tháng', safe(volume.format(current.liters))+' L' + (current.parts ? ' · ' + safe(f(current.parts)) + ' chiếc phụ tùng' : '')) +
+    '<div class="scroll"><table class="table"><thead><tr><th>SKU</th><th>Sản phẩm</th><th class="n">Lít</th>'+(hasParts?'<th class="n">Phụ tùng</th>':'')+'</tr></thead><tbody>' +
     current.products.map(p=>'<tr><td>'+safe(p.sku)+'</td><td class="wrap">'+safe(p.product)+'</td><td class="n">'+
-     safe(volume.format(p.liters))+'</td></tr>').join('')+'</tbody></table></div>';
+     safe(volume.format(p.liters))+'</td>'+(hasParts?'<td class="n">'+safe(f(p.parts||0))+'</td>':'')+'</tr>').join('')+'</tbody></table></div>';
   }
   selector.onchange = productsForMonth;
   productsForMonth();
@@ -853,260 +1018,268 @@ window.IDSCommerceExcel = (() => {
     sku: ['Mã sản phẩm', 'SKU', 'Mã hàng'],
     product: ['Tên sản phẩm', 'Tên hàng', 'Sản phẩm', 'product'],
     liters: ['Số lít', 'Sản lượng lít', 'Thể tích lít', 'liters'],
+    parts: ['Phụ tùng (chiếc)', 'Phụ tùng', 'Số chiếc', 'SL phụ tùng', 'parts'],
     dueDate: ['Hạn thanh toán', 'Ngày đến hạn', 'Hạn thanh toán hóa đơn', 'dueDate'],
     outstanding: ['Số tiền còn nợ', 'Số tiền còn nợ (VND)', 'Số tiền còn nợ (đ)', 'Số dư công nợ', 'Dư nợ', 'Còn phải thu', 'outstanding'],
     note: ['Ghi chú', 'Ghi chú công nợ', 'Diễn giải', 'note']
   };
+  const optionalKeys = new Set(['note', 'parts']);
   const specifications = {
-    purchases: {sheet:'Mua hàng', keys:['code','invoice','line','date','sku','product','liters']},
-    debts: {sheet:'Công nợ', keys:['code','invoice','dueDate','outstanding','note']}
+    purchases: { sheet: 'Mua hàng', keys: ['code', 'invoice', 'line', 'date', 'sku', 'product', 'liters', 'parts'] },
+    debts: { sheet: 'Công nợ', keys: ['code', 'invoice', 'dueDate', 'outstanding', 'note'] }
   };
-  const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const byTag = (parent,name) => Array.from(parent.getElementsByTagNameNS('*',name));
+  const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const byTag = (parent, name) => Array.from(parent.getElementsByTagNameNS('*', name));
   const fail = message => { throw new Error(message); };
 
   function zipParts(bytes) {
-    const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
-    const u16 = p => view.getUint16(p,true);
-    const u32 = p => view.getUint32(p,true);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const u16 = p => view.getUint16(p, true);
+    const u32 = p => view.getUint32(p, true);
     let end = bytes.length - 22;
-    const minEnd = Math.max(0,end - 65535);
-    while (end >= minEnd && (u32(end) !== 0x06054b50 || end + 22 + u16(end+20) !== bytes.length)) end--;
-    if (end < minEnd || u16(end+4) || u16(end+6) || u16(end+8)!==u16(end+10)) fail('Tệp chưa đúng định dạng .xlsx. Hãy lưu lại bằng Excel.');
-    const count=u16(end+10), central=u32(end+16);
-    if (!count || count>1200 || central+u32(end+12)!==end) fail('Cấu trúc tệp Excel không được hỗ trợ.');
-    const entries=new Map();
-    const decoder=new TextDecoder();
-    let pos=central, readBudget=0;
-    for (let i=0;i<count;i++) {
-      if (pos+46>end || u32(pos)!==0x02014b50) fail('Danh mục tệp Excel không hợp lệ.');
-      const flags=u16(pos+8), method=u16(pos+10), packed=u32(pos+20), size=u32(pos+24);
-      const nameLen=u16(pos+28), next=pos+46+nameLen+u16(pos+30)+u16(pos+32), offset=u32(pos+42);
-      if (next>end || offset+30>central || u32(offset)!==0x04034b50) fail('Tệp Excel bị hỏng.');
-      const name=decoder.decode(bytes.subarray(pos+46,pos+46+nameLen));
-      const start=offset+30+u16(offset+26)+u16(offset+28);
-      if (entries.has(name) || start+packed>central) fail('Thành phần bên trong tệp Excel không hợp lệ.');
-      entries.set(name,{flags,method,packed,size,start});pos=next;
+    const minEnd = Math.max(0, end - 65535);
+    while (end >= minEnd && (u32(end) !== 0x06054b50 || end + 22 + u16(end + 20) !== bytes.length)) end--;
+    if (end < minEnd || u16(end + 4) || u16(end + 6) || u16(end + 8) !== u16(end + 10)) fail('Tệp chưa đúng định dạng .xlsx. Hãy lưu lại bằng Excel.');
+    const count = u16(end + 10), central = u32(end + 16);
+    if (!count || count > 1200 || central + u32(end + 12) !== end) fail('Cấu trúc tệp Excel không được hỗ trợ.');
+    const entries = new Map();
+    const decoder = new TextDecoder();
+    let pos = central, readBudget = 0;
+    for (let i = 0; i < count; i++) {
+      if (pos + 46 > end || u32(pos) !== 0x02014b50) fail('Danh mục tệp Excel không hợp lệ.');
+      const flags = u16(pos + 8), method = u16(pos + 10), packed = u32(pos + 20), size = u32(pos + 24);
+      const nameLen = u16(pos + 28), next = pos + 46 + nameLen + u16(pos + 30) + u16(pos + 32), offset = u32(pos + 42);
+      if (next > end || offset + 30 > central || u32(offset) !== 0x04034b50) fail('Tệp Excel bị hỏng.');
+      const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+      const start = offset + 30 + u16(offset + 26) + u16(offset + 28);
+      if (entries.has(name) || start + packed > central) fail('Thành phần bên trong tệp Excel không hợp lệ.');
+      entries.set(name, { flags, method, packed, size, start }); pos = next;
     }
     return async name => {
-      const entry=entries.get(name);
+      const entry = entries.get(name);
       if (!entry) fail('Tệp Excel thiếu thành phần dữ liệu cần đọc.');
-      const {flags,method,packed,size,start}=entry;
-      if (flags&1) fail('Hãy bỏ mật khẩu bảo vệ tệp Excel trước khi nhập.');
-      readBudget+=size;
-      if (size>maxPartBytes || readBudget>maxReadBytes) fail('Tệp có quá nhiều dữ liệu. Hãy tách thành các tệp nhỏ hơn.');
-      const input=bytes.subarray(start,start+packed);
+      const { flags, method, packed, size, start } = entry;
+      if (flags & 1) fail('Hãy bỏ mật khẩu bảo vệ tệp Excel trước khi nhập.');
+      readBudget += size;
+      if (size > maxPartBytes || readBudget > maxReadBytes) fail('Tệp có quá nhiều dữ liệu. Hãy tách thành các tệp nhỏ hơn.');
+      const input = bytes.subarray(start, start + packed);
       let content;
-      if (method===0) {
-        if (packed!==size) fail('Kích thước thành phần Excel không đúng.');
-        content=input;
-      } else if(method===8) {
+      if (method === 0) {
+        if (packed !== size) fail('Kích thước thành phần Excel không đúng.');
+        content = input;
+      } else if (method === 8) {
         let stream;
-        try {stream=new DecompressionStream('deflate-raw');}
-        catch {fail('Trình duyệt chưa hỗ trợ đọc .xlsx. Hãy mở CRM bằng Safari, Chrome hoặc Edge phiên bản mới.');}
-        const reader=new Blob([input]).stream().pipeThrough(stream).getReader();
-        content=new Uint8Array(size);
-        let index=0;
+        try { stream = new DecompressionStream('deflate-raw'); }
+        catch { fail('Trình duyệt chưa hỗ trợ đọc .xlsx. Hãy mở CRM bằng Safari, Chrome hoặc Edge phiên bản mới.'); }
+        const reader = new Blob([input]).stream().pipeThrough(stream).getReader();
+        content = new Uint8Array(size);
+        let index = 0;
         try {
-          while(true) {
-            const {done,value}=await reader.read();
-            if(done) break;
-            if(index+value.byteLength>size) {await reader.cancel();fail('Kích thước dữ liệu Excel không khớp.');}
-            content.set(value,index);index+=value.byteLength;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (index + value.byteLength > size) { await reader.cancel(); fail('Kích thước dữ liệu Excel không khớp.'); }
+            content.set(value, index); index += value.byteLength;
           }
-        } finally {reader.releaseLock();}
-        if(index!==size) fail('Dữ liệu Excel bị thiếu.');
+        } finally { reader.releaseLock(); }
+        if (index !== size) fail('Dữ liệu Excel bị thiếu.');
       } else fail('Kiểu nén trong tệp Excel không được hỗ trợ.');
-      const xml=decoder.decode(content);
+      const xml = decoder.decode(content);
       if (/<!DOCTYPE|<!ENTITY/i.test(xml)) fail('Nội dung XML trong tệp Excel không hợp lệ.');
-      const doc=new DOMParser().parseFromString(xml,'application/xml');
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
       if (doc.getElementsByTagName('parsererror').length) fail('Không đọc được nội dung XML của tệp Excel.');
       return doc;
     };
   }
 
-  function relationshipPath(base,target) {
+  function relationshipPath(base, target) {
     if (!target || /[\\?#]|^[a-z][a-z\d+.-]*:/i.test(target)) fail('Đường dẫn nội bộ của tệp Excel không hợp lệ.');
-    const parts=target.startsWith('/')?[]:base.split('/').slice(0,-1);
-    for(const piece of target.split('/')){
-      if(!piece||piece==='.')continue;
-      if(piece==='..'){if(!parts.length)fail('Đường dẫn trang tính không hợp lệ.');parts.pop();}
+    const parts = target.startsWith('/') ? [] : base.split('/').slice(0, -1);
+    for (const piece of target.split('/')) {
+      if (!piece || piece === '.') continue;
+      if (piece === '..') { if (!parts.length) fail('Đường dẫn trang tính không hợp lệ.'); parts.pop(); }
       else parts.push(piece);
     }
     return parts.join('/');
   }
-  function relation(doc,ending) {
-    return byTag(doc,'Relationship').find(el => el.getAttribute('Type')?.endsWith('/'+ending) && el.getAttribute('TargetMode')!=='External');
+  function relation(doc, ending) {
+    return byTag(doc, 'Relationship').find(el => el.getAttribute('Type')?.endsWith('/' + ending) && el.getAttribute('TargetMode') !== 'External');
   }
   function stringValue(el) {
-    // Rich text consists of runs. Phonetic annotations must not become part of an ID.
-    return byTag(el,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+    return byTag(el, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
   }
-  function cellValue(cell,strings) {
-    const type=cell.getAttribute('t')||'n';
-    const raw=byTag(cell,'v')[0]?.textContent??'';
-    if(type==='e') return {issue:'ô đang chứa lỗi Excel'};
-    if(byTag(cell,'f').length && raw==='') return {issue:'công thức chưa có kết quả đã lưu. Hãy tính lại rồi lưu tệp, hoặc dán giá trị'};
-    if(type==='inlineStr') return {value:stringValue(cell).trim()};
-    if(type==='s') {
-      if(!/^\d+$/.test(raw)||!Object.hasOwn(strings,raw))return {issue:'chuỗi văn bản Excel không hợp lệ'};
-      return {value:strings[raw].trim()};
+  function cellValue(cell, strings) {
+    const type = cell.getAttribute('t') || 'n';
+    const raw = byTag(cell, 'v')[0]?.textContent ?? '';
+    if (type === 'e') return { issue: 'ô đang chứa lỗi Excel' };
+    if (byTag(cell, 'f').length && raw === '') return { issue: 'công thức chưa có kết quả đã lưu. Hãy tính lại rồi lưu tệp, hoặc dán giá trị' };
+    if (type === 'inlineStr') return { value: stringValue(cell).trim() };
+    if (type === 's') {
+      if (!/^\d+$/.test(raw) || !Object.hasOwn(strings, raw)) return { issue: 'chuỗi văn bản Excel không hợp lệ' };
+      return { value: strings[raw].trim() };
     }
-    if(type==='n' && raw!=='') return {value:raw,numeric:true,style:Number(cell.getAttribute('s')||0)};
-    if(type==='b') return {issue:'ô cần giá trị văn bản hoặc số'};
-    return {value:raw.trim()};
+    if (type === 'n' && raw !== '') return { value: raw, numeric: true, style: Number(cell.getAttribute('s') || 0) };
+    if (type === 'b') return { issue: 'ô cần giá trị văn bản hoặc số' };
+    return { value: raw.trim() };
   }
   function getColumn(reference) {
-    const letters=reference?.match(/^([A-Z]{1,3})[1-9]\d*$/i)?.[1];
+    const letters = reference?.match(/^([A-Z]{1,3})[1-9]\d*$/i)?.[1];
     if (!letters) return null;
-    let n=0;
-    for(const ch of letters.toUpperCase()) n=n*26+ch.charCodeAt(0)-64;
+    let n = 0;
+    for (const ch of letters.toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64;
     return n;
   }
-  function dateValue(value,epoch1904) {
-    if(value.numeric) {
-      const serial=Math.floor(Number(value.value));
-      if(!Number.isFinite(serial)||serial<(epoch1904?0:1)||serial>2958465||(!epoch1904&&serial===60)) fail('ngày Excel không hợp lệ');
-      const base=epoch1904?Date.UTC(1904,0,1):Date.UTC(1899,11,31);
-      const days=!epoch1904&&serial>60?serial-1:serial;
-      const iso=new Date(base+days*86400000).toISOString().split('T')[0];
-      if(iso.length!==10)fail('ngày Excel nằm ngoài phạm vi sử dụng');
+  function dateValue(value, epoch1904) {
+    if (value.numeric) {
+      const serial = Math.floor(Number(value.value));
+      if (!Number.isFinite(serial) || serial < (epoch1904 ? 0 : 1) || serial > 2958465 || (!epoch1904 && serial === 60)) fail('ngày Excel không hợp lệ');
+      const base = epoch1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 31);
+      const days = !epoch1904 && serial > 60 ? serial - 1 : serial;
+      const iso = new Date(base + days * 86400000).toISOString().split('T')[0];
+      if (iso.length !== 10) fail('ngày Excel nằm ngoài phạm vi sử dụng');
       return iso;
     }
-    const raw=value.value;
-    const vn=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-    const iso=vn?[vn[3],vn[2].padStart(2,'0'),vn[1].padStart(2,'0')].join('-'):raw.replace(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/,'');
-    const d=new Date(iso+'T00:00:00Z');
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)||!Number.isFinite(+d)||d.toISOString().slice(0,10)!==iso)fail('nhập ngày theo dd/mm/yyyy hoặc yyyy-mm-dd');
+    const raw = value.value;
+    const vn = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    const iso = vn ? [vn[3], vn[2].padStart(2, '0'), vn[1].padStart(2, '0')].join('-') : raw.replace(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/, '');
+    const d = new Date(iso + 'T00:00:00Z');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !Number.isFinite(+d) || d.toISOString().slice(0, 10) !== iso) fail('nhập ngày theo dd/mm/yyyy hoặc yyyy-mm-dd');
     return iso;
   }
-  function quantity(cell,key) {
-    let raw=cell.value;
-    if(!cell.numeric) {
-      // A text cell has no Excel number type or locale. Ask for an actual
-      // number when either a decimal or a thousands separator would fit.
-      if(/^[1-9]\d{0,2}[.,]\d{3}$/.test(raw))fail('dấu phân cách có thể là dấu nghìn hoặc thập phân. Hãy nhập lại bằng ô kiểu Số trong Excel');
-      if(/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(raw) && !/^0\./.test(raw)) raw=raw.replaceAll('.','').replace(',','.');
-      else if(/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(raw) && !/^0,/.test(raw)) raw=raw.replaceAll(',','');
-      else if(/^\d+(?:,\d+)?$/.test(raw)) raw=raw.replace(',','.');
-      else if(!/^\d+\.\d+$/.test(raw))fail('nhập số dương hoặc số 0, dùng ô kiểu Số trong Excel');
+  function quantity(cell, key) {
+    let raw = cell.value;
+    if (!cell.numeric) {
+      if (/^[1-9]\d{0,2}[.,]\d{3}$/.test(raw)) fail('dấu phân cách có thể là dấu nghìn hoặc thập phân. Hãy nhập lại bằng ô kiểu Số trong Excel');
+      if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(raw) && !/^0\./.test(raw)) raw = raw.replaceAll('.', '').replace(',', '.');
+      else if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(raw) && !/^0,/.test(raw)) raw = raw.replaceAll(',', '');
+      else if (/^\d+(?:,\d+)?$/.test(raw)) raw = raw.replace(',', '.');
+      else if (!/^\d+\.\d+$/.test(raw)) fail('nhập số dương hoặc số 0, dùng ô kiểu Số trong Excel');
     }
-    const number=Number(raw);
-    if (!Number.isFinite(number)||number<0)fail('giá trị số không hợp lệ');
-    if(key==='outstanding') {
-      const parts=raw.match(/^\+?(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i);
-      if(!parts || !Number.isSafeInteger(number))fail('nhập số nguyên VND từ 0 đến 9.007.199.254.740.991');
-      // A tiny fraction on a large amount may disappear when converted to Number.
-      const digits=parts[1]+(parts[2]||'');
-      const integerDigits=Math.max(0,parts[1].length+Number(parts[3]||0));
-      if(/[1-9]/.test(digits.slice(integerDigits)))fail('số tiền VND phải là số nguyên');
+    const number = Number(raw);
+    if (!Number.isFinite(number) || number < 0) fail('giá trị số không hợp lệ');
+    if (key === 'outstanding') {
+      const parts = raw.match(/^\+?(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i);
+      if (!parts || !Number.isSafeInteger(number)) fail('nhập số nguyên VND từ 0 đến 9.007.199.254.740.991');
+      const digits = parts[1] + (parts[2] || '');
+      const integerDigits = Math.max(0, parts[1].length + Number(parts[3] || 0));
+      if (/[1-9]/.test(digits.slice(integerDigits))) fail('số tiền VND phải là số nguyên');
     }
-    if(key==='line'&&(!Number.isSafeInteger(number)||number<1||number>10000000))fail('số dòng hóa đơn phải là số nguyên từ 1 đến 10 triệu');
-    if(key==='liters'&&(number<=0||number>1e9||Number(number.toFixed(6))!==number))fail('số lít phải lớn hơn 0, tối đa 1 tỷ lít và 6 chữ số thập phân');
+    if (key === 'line' && (!Number.isSafeInteger(number) || number < 1 || number > 10000000)) fail('số dòng hóa đơn phải là số nguyên từ 1 đến 10 triệu');
+    if (key === 'parts' && (!Number.isSafeInteger(number) || number < 0 || number > 10000000)) fail('số chiếc phụ tùng phải là số nguyên từ 0 đến 10 triệu');
+    if (key === 'liters' && (number < 0 || number > 1e9 || Number(number.toFixed(6)) !== number)) fail('số lít phải từ 0 trở lên, tối đa 1 tỷ lít và 6 chữ số thập phân');
     return number;
   }
-  function typed(key,cell,formats,epoch1904) {
-    if(cell?.issue) fail(cell.issue);
-    if(!cell || cell.value==='') {
-      if(key==='note')return '';
+  function typed(key, cell, formats, epoch1904, hasPartsColumn) {
+    if (cell?.issue) fail(cell.issue);
+    if (!cell || cell.value === '') {
+      if (key === 'note') return '';
+      if (key === 'parts') return 0;
+      if (key === 'liters' && hasPartsColumn) return 0;
       fail('chưa điền');
     }
-    if(key==='date'||key==='dueDate')return dateValue(cell,epoch1904);
-    if(['liters','line','outstanding'].includes(key))return quantity(cell,key);
-    if(cell.numeric && ['invoice','sku','code'].includes(key)){
-      const n=Number(cell.value);
-      if(!Number.isSafeInteger(n)||n<0||String(n).length>15)fail('hãy định dạng ô là Văn bản và nhập lại mã chính xác');
-      const mask=formats[cell.style]||'';
-      return String(n).padStart(/^0{2,32}$/.test(mask)?mask.length:0,'0');
+    if (key === 'date' || key === 'dueDate') return dateValue(cell, epoch1904);
+    if (['liters', 'line', 'outstanding', 'parts'].includes(key)) return quantity(cell, key);
+    if (cell.numeric && ['invoice', 'sku', 'code'].includes(key)) {
+      const n = Number(cell.value);
+      if (!Number.isSafeInteger(n) || n < 0 || String(n).length > 15) fail('hãy định dạng ô là Văn bản và nhập lại mã chính xác');
+      const mask = formats[cell.style] || '';
+      return String(n).padStart(/^0{2,32}$/.test(mask) ? mask.length : 0, '0');
     }
     return cell.value;
   }
-  function worksheetRows(doc,strings) {
-    const data=byTag(doc,'sheetData')[0];
-    if(!data)return [];
-    let prev=0;
-    return byTag(data,'row').map(row=>{
-      const index=Number(row.getAttribute('r'))||prev+1;prev=index;
-      const cells=new Map();
-      let col=0;
-      for (const cell of byTag(row,'c')) {
-        col=getColumn(cell.getAttribute('r'))||col+1;
-        const value=cellValue(cell,strings);
-        if(value.issue||value.value!=='') cells.set(col,value);
+  function worksheetRows(doc, strings) {
+    const data = byTag(doc, 'sheetData')[0];
+    if (!data) return [];
+    let prev = 0;
+    return byTag(data, 'row').map(row => {
+      const index = Number(row.getAttribute('r')) || prev + 1; prev = index;
+      const cells = new Map();
+      let col = 0;
+      for (const cell of byTag(row, 'c')) {
+        col = getColumn(cell.getAttribute('r')) || col + 1;
+        const value = cellValue(cell, strings);
+        if (value.issue || value.value !== '') cells.set(col, value);
       }
-      return {index,cells};
-    }).filter(row=>row.cells.size);
+      return { index, cells };
+    }).filter(row => row.cells.size);
   }
-  function matchHeader(row,keys) {
-    const mapping=new Map();
-    for(const [col,cell] of row.cells) {
-      const text=normalize(cell.value||'');
-      const key=keys.find(k=>fields[k].some(h=>normalize(h)===text));
-      if(key) {
-        if(mapping.has(key))return null;
-        mapping.set(key,col);
+  function matchHeader(row, keys) {
+    const mapping = new Map();
+    for (const [col, cell] of row.cells) {
+      const text = normalize(cell.value || '');
+      const key = keys.find(k => fields[k].some(h => normalize(h) === text));
+      if (key) {
+        if (mapping.has(key)) return null;
+        mapping.set(key, col);
       }
     }
-    return keys.every(k=>k==='note'||mapping.has(k))?mapping:null;
+    return keys.every(k => optionalKeys.has(k) || mapping.has(k)) ? mapping : null;
   }
-  async function readFile(file,spec) {
-    if(!file || !/\.xlsx$/i.test(file.name||''))fail('Chọn tệp Excel có đuôi .xlsx.');
-    if(!file.size||file.size>maxFileBytes)fail('Tệp .xlsx phải có dữ liệu và dung lượng tối đa 12 MB.');
-    const parts=zipParts(new Uint8Array(await file.arrayBuffer()));
-    const rootRels=await parts('_rels/.rels');
-    const bookPath=relationshipPath('',relation(rootRels,'officeDocument')?.getAttribute('Target'));
-    const book=await parts(bookPath);
-    const relPath=bookPath.replace(/([^/]+)$/,'_rels/$1.rels');
-    const rels=await parts(relPath);
-    const shared=relation(rels,'sharedStrings'),styles=relation(rels,'styles');
-    const strings=shared ? byTag(await parts(relationshipPath(bookPath,shared.getAttribute('Target'))),'si').map(stringValue) : [];
-    const formats=[];
-    if(styles) {
-      const doc=await parts(relationshipPath(bookPath,styles.getAttribute('Target')));
-      const fmts=new Map(byTag(doc,'numFmt').map(el=>[el.getAttribute('numFmtId'),el.getAttribute('formatCode')]));
-      const xfs=byTag(doc,'cellXfs')[0];
-      if(xfs)for(const el of byTag(xfs,'xf'))formats.push(fmts.get(el.getAttribute('numFmtId'))||'');
+  async function readFile(file, spec) {
+    if (!file || !/\.xlsx$/i.test(file.name || '')) fail('Chọn tệp Excel có đuôi .xlsx.');
+    if (!file.size || file.size > maxFileBytes) fail('Tệp .xlsx phải có dữ liệu và dung lượng tối đa 12 MB.');
+    const parts = zipParts(new Uint8Array(await file.arrayBuffer()));
+    const rootRels = await parts('_rels/.rels');
+    const bookPath = relationshipPath('', relation(rootRels, 'officeDocument')?.getAttribute('Target'));
+    const book = await parts(bookPath);
+    const relPath = bookPath.replace(/([^/]+)$/, '_rels/$1.rels');
+    const rels = await parts(relPath);
+    const shared = relation(rels, 'sharedStrings'), styles = relation(rels, 'styles');
+    const strings = shared ? byTag(await parts(relationshipPath(bookPath, shared.getAttribute('Target'))), 'si').map(stringValue) : [];
+    const formats = [];
+    if (styles) {
+      const doc = await parts(relationshipPath(bookPath, styles.getAttribute('Target')));
+      const fmts = new Map(byTag(doc, 'numFmt').map(el => [el.getAttribute('numFmtId'), el.getAttribute('formatCode')]));
+      const xfs = byTag(doc, 'cellXfs')[0];
+      if (xfs) for (const el of byTag(xfs, 'xf')) formats.push(fmts.get(el.getAttribute('numFmtId')) || '');
     }
-    const is1904=['1','true'].includes(byTag(book,'workbookPr')[0]?.getAttribute('date1904'));
-    const available=new Map(byTag(rels,'Relationship').filter(r=>r.getAttribute('Type')?.endsWith('/worksheet')&&r.getAttribute('TargetMode')!=='External').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
-    const sheets=byTag(book,'sheet').filter(s=>!['hidden','veryHidden'].includes(s.getAttribute('state')));
-    sheets.sort((a,b)=>Number(normalize(b.getAttribute('name'))===normalize(spec.sheet))-Number(normalize(a.getAttribute('name'))===normalize(spec.sheet)));
-    for(const sheet of sheets) {
-      const rid=Array.from(sheet.attributes).find(a=>a.localName==='id')?.value;
-      if(!available.has(rid))continue;
-      const entries=worksheetRows(await parts(relationshipPath(bookPath,available.get(rid))),strings);
-      let mapping,header=-1;
-      for(let i=0;i<Math.min(entries.length,30);i++){
-        mapping=matchHeader(entries[i],spec.keys);
-        if(mapping){header=i;break;}
+    const is1904 = ['1', 'true'].includes(byTag(book, 'workbookPr')[0]?.getAttribute('date1904'));
+    const available = new Map(byTag(rels, 'Relationship').filter(r => r.getAttribute('Type')?.endsWith('/worksheet') && r.getAttribute('TargetMode') !== 'External').map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
+    const sheets = byTag(book, 'sheet').filter(s => !['hidden', 'veryHidden'].includes(s.getAttribute('state')));
+    sheets.sort((a, b) => Number(normalize(b.getAttribute('name')) === normalize(spec.sheet)) - Number(normalize(a.getAttribute('name')) === normalize(spec.sheet)));
+    for (const sheet of sheets) {
+      const rid = Array.from(sheet.attributes).find(a => a.localName === 'id')?.value;
+      if (!available.has(rid)) continue;
+      const entries = worksheetRows(await parts(relationshipPath(bookPath, available.get(rid))), strings);
+      let mapping, header = -1;
+      for (let i = 0; i < Math.min(entries.length, 30); i++) {
+        mapping = matchHeader(entries[i], spec.keys);
+        if (mapping) { header = i; break; }
       }
-      if(header<0)continue;
-      const rows=[], rowNumbers=[], issues=[];
-      const data=entries.slice(header+1);
-      if(data.length>1000)fail('Mỗi lần nhập tối đa 1.000 dòng. Hãy tách tệp trước khi nhập.');
-      for(const {index,cells} of data){
-        const record={rowNumber:index};
-        let valid=true;
-        for(const key of spec.keys) {
-          try {record[key]=typed(key,cells.get(mapping.get(key)),formats,is1904);}
-          catch(error){issues.push({row:index,message:fields[key][0]+' — '+error.message});valid=false;}
+      if (header < 0) continue;
+      const hasPartsColumn = mapping.has('parts');
+      const rows = [], rowNumbers = [], issues = [];
+      const data = entries.slice(header + 1);
+      if (data.length > 1000) fail('Mỗi lần nhập tối đa 1.000 dòng. Hãy tách tệp trước khi nhập.');
+      for (const { index, cells } of data) {
+        const record = { rowNumber: index };
+        let valid = true;
+        for (const key of spec.keys) {
+          const col = mapping.get(key);
+          try { record[key] = typed(key, col ? cells.get(col) : undefined, formats, is1904, hasPartsColumn); }
+          catch (error) { issues.push({ row: index, message: fields[key][0] + ' — ' + error.message }); valid = false; }
         }
-        if(valid){rows.push(record);rowNumbers.push(index);}
+        if (valid && spec === specifications.purchases && record.liters <= 0 && (record.parts || 0) <= 0) {
+          issues.push({ row: index, message: 'Số lít / Phụ tùng (chiếc) — cần nhập Số lít > 0 hoặc Phụ tùng (chiếc) > 0' });
+          valid = false;
+        }
+        if (valid) { rows.push(record); rowNumbers.push(index); }
       }
-      return {rows,rowNumbers,issues,sheet:sheet.getAttribute('name')};
+      return { rows, rowNumbers, issues, sheet: sheet.getAttribute('name') };
     }
-    fail('Không tìm thấy dòng tiêu đề phù hợp. Hãy dùng tệp mẫu hoặc đặt đúng tên các cột: '+spec.keys.map(k=>fields[k][0]).join(', ')+'.');
+    const requiredCols = spec.keys.filter(k => !optionalKeys.has(k)).map(k => fields[k][0]).join(', ');
+    fail('Không tìm thấy dòng tiêu đề phù hợp. Hãy dùng tệp mẫu hoặc đặt đúng tên các cột: ' + requiredCols + '.');
   }
-  async function read(file,spec){
-    try{return await readFile(file,spec);}
-    catch(error){
-      if(error instanceof RangeError || error instanceof TypeError || error instanceof DOMException)fail('Tệp Excel bị hỏng hoặc không đọc được. Hãy mở và lưu lại dưới dạng .xlsx.');
+  async function read(file, spec) {
+    try { return await readFile(file, spec); }
+    catch (error) {
+      if (error instanceof RangeError || error instanceof TypeError || error instanceof DOMException) fail('Tệp Excel bị hỏng hoặc không đọc được. Hãy mở và lưu lại dưới dạng .xlsx.');
       throw error;
     }
   }
   return {
-    readPurchases:file=>read(file,specifications.purchases),
-    readDebts:file=>read(file,specifications.debts)
+    readPurchases: file => read(file, specifications.purchases),
+    readDebts: file => read(file, specifications.debts)
   };
 })();
 
@@ -1115,8 +1288,8 @@ const commerceAdmin = (() => {
   const money = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
   const volume = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 6});
   const descriptions = {
-    purchases: 'Tra cứu từng dòng hóa đơn theo khách hàng, tháng mua và sản phẩm.',
-    debts: 'Theo dõi số tiền còn nợ, hạn thanh toán và ghi chú của từng hóa đơn.',
+    purchases: 'Tra cứu từng dòng hóa đơn theo khách hàng, tháng mua, sản lượng lít và phụ tùng.',
+    debts: 'Theo dõi số tiền còn nợ, hạn thanh toán, tuổi nợ và ghi chú của từng hóa đơn.',
     reasons: 'Quản lý danh sách lý do để Sale chọn khi ghi nhận khách chưa mua.'
   };
   const title = {purchases: 'Lịch sử mua hàng', debts: 'Công nợ khách hàng', reasons: 'Danh mục lý do chưa mua'};
@@ -1159,6 +1332,16 @@ const commerceAdmin = (() => {
     return '<div class="cm-issues" role="alert"><strong>Cần kiểm tra '+issues.length+' mục</strong><ul>'+
       issues.map(x=>'<li>'+(Number(x.row)>0?'Dòng '+safe(x.row)+' · ':'')+safe(x.message)+'</li>').join('')+'</ul></div>';
   }
+  function csvDownload(filename, headerRow, rows) {
+    const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const content = '\uFEFF' + [headerRow, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
+    const blob = new Blob([content], {type: 'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   function mount(tab) {
     $('admin').innerHTML = '<div class="bar"><div><p class="eyebrow">'+safe(roleNames[workspaceRole])+'</p><h1>'+title[tab]+'</h1><p class="sub">'+descriptions[tab]+'</p></div></div>'+
       tabs(Object.entries(labels),tab,'admin')+'<section class="box cm-panel" id="cmPanel"></section>';
@@ -1183,8 +1366,16 @@ const commerceAdmin = (() => {
         const data = await request('purchases?'+query);
         if(!node.isConnected || token!==load)return;
         output.removeAttribute('aria-busy');
-        const lines = data.rows.map(r=>[safe(vnDate(r.date)),customerCell(r.code),safe(r.invoice),safe(r.line),'<strong>'+safe(r.product)+'</strong><small>'+safe(r.sku)+'</small>',safe(volume.format(r.liters))]);
-        output.innerHTML = data.total ? '<p class="cm-count">'+safe(data.total)+' dòng hóa đơn phù hợp</p>'+table(['Ngày mua','Khách hàng','Số hóa đơn','Dòng','Sản phẩm / SKU','Số lít'],lines,'Lịch sử mua hàng') :
+        const lines = data.rows.map(r=>[
+          safe(vnDate(r.date)),
+          customerCell(r.code),
+          safe(r.invoice),
+          safe(r.line),
+          '<strong>'+safe(r.product)+'</strong><small>'+safe(r.sku)+'</small>',
+          safe(volume.format(r.liters)),
+          safe(r.parts ? money.format(r.parts) : '—')
+        ]);
+        output.innerHTML = data.total ? '<p class="cm-count">'+safe(data.total)+' dòng hóa đơn phù hợp</p>'+table(['Ngày mua','Khách hàng','Số hóa đơn','Dòng','Sản phẩm / SKU','Số lít','Phụ tùng (chiếc)'],lines,'Lịch sử mua hàng') :
           noRows(code||filterMonth?'Không có giao dịch phù hợp với bộ lọc.':'Chưa có giao dịch mua hàng. Chọn “Nhập file Excel” để thêm lịch sử hóa đơn.');
         pageControls(output,data.page,data.total,data.pageSize,newPage=>{page=newPage;refresh()});
       } catch(error) { if(token===load&&node.isConnected)blockError(output,error,refresh); }
@@ -1198,11 +1389,11 @@ const commerceAdmin = (() => {
     purchases: {
       template:'../templates/mua-hang.xlsx', filename:'IDS_Mau_lich_su_mua_hang.xlsx', label:'mua hàng',
       heading:'Nhập lịch sử mua hàng từ Excel',
-      hint:'Mỗi dòng là một sản phẩm trên hóa đơn của mã khách đã có trong CRM.',
-      headers:['Dòng Excel','Mã khách','Hóa đơn / dòng','Ngày mua','Sản phẩm / SKU','Số lít'],
+      hint:'Mỗi dòng là một sản phẩm trên hóa đơn của mã khách đã có trong CRM. Hỗ trợ cả Số lít và cột tùy chọn Phụ tùng (chiếc).',
+      headers:['Dòng Excel','Mã khách','Hóa đơn / dòng','Ngày mua','Sản phẩm / SKU','Số lít','Phụ tùng'],
       read:file=>window.IDSCommerceExcel.readPurchases(file),
       cells:(r, rowNumber)=>[safe(rowNumber),safe(r.code),safe(r.invoice)+' / '+safe(r.line),safe(vnDate(r.date)),
-        safe(r.product)+'<small>'+safe(r.sku)+'</small>',safe(volume.format(r.liters))]
+        safe(r.product)+'<small>'+safe(r.sku)+'</small>',safe(volume.format(r.liters)),safe(r.parts ? money.format(r.parts) : '0')]
     },
     debts: {
       template:'../templates/cong-no.xlsx', filename:'IDS_Mau_cong_no.xlsx', label:'công nợ',
@@ -1227,7 +1418,8 @@ const commerceAdmin = (() => {
   }
   function templateLink(kind) {
     const spec=imports[kind];
-    return '<a class="cm-template" href="'+spec.template+'" target="_top" download="'+spec.filename+'">Tải mẫu Excel '+spec.label+'</a>';
+    const href = typeof window.idsApiUrl === 'function' ? window.idsApiUrl(spec.template) : spec.template;
+    return '<a class="cm-template" href="'+safe(href)+'" target="_top" download="'+spec.filename+'">Tải mẫu Excel '+spec.label+'</a>';
   }
   function previewCounts(kind, rows, result) {
     return '<p><b>'+safe(rows)+'</b> dòng trong tệp · <b>'+safe(result.inserted)+'</b> dòng mới'+
@@ -1350,14 +1542,17 @@ const commerceAdmin = (() => {
     node.querySelector('#cmAddReason').onclick=()=>edit(null);refresh();
   }
   function showDebts(node) {
-    node.innerHTML='<div class="tools"><h2>Công nợ theo hóa đơn</h2><div class="actions">'+templateLink('debts')+'<button type="button" id="cmAddDebt">Thêm công nợ</button><button type="button" class="act" id="cmDebtUpload">Nhập công nợ từ Excel</button></div></div>'+
+    node.innerHTML='<div class="tools"><h2>Công nợ theo hóa đơn</h2><div class="actions">'+templateLink('debts')+'<button type="button" id="cmExportDebt">Xuất CSV</button><button type="button" id="cmAddDebt">Thêm công nợ</button><button type="button" class="act" id="cmDebtUpload">Nhập công nợ từ Excel</button></div></div>'+
       '<div class="cm-controls"><label>Tìm khách hoặc hóa đơn<input type="search" id="cmDebtQuery" placeholder="Mã khách, tên hoặc số hóa đơn"></label><label>Trạng thái<select id="cmDebtState">'+selection([['','Tất cả'],'Còn hạn','Quá hạn','Đã tất toán'],'')+'</select></label></div>'+
       '<div class="cm-results" aria-live="polite"></div>';
     const output=node.querySelector('.cm-results'), query=node.querySelector('#cmDebtQuery'), status=node.querySelector('#cmDebtState');
     let debts=[],asOf='',page=1,loaded=false,ticket=0;
+    function currentFiltered(){
+      return debts.filter(d=>(!status.value||status.value===d.status)&&matches([d.code,nameOf(d.code),d.invoice,d.note].join(' '),query.value));
+    }
     function render(){
       if(!loaded)return;
-      const filtered=debts.filter(d=>(!status.value||status.value===d.status)&&matches([d.code,nameOf(d.code),d.invoice,d.note].join(' '),query.value));
+      const filtered=currentFiltered();
       const size=15;page=Math.max(1,Math.min(page,Math.ceil(filtered.length/size)));
       const first=(page-1)*size;
       const cells=filtered.slice(first,first+size).map((d,i)=>[customerCell(d.code),safe(d.invoice),safe(money.format(d.outstanding)),safe(vnDate(d.dueDate)),
@@ -1392,6 +1587,15 @@ const commerceAdmin = (() => {
         saveDialog(form,'debts',body,refresh,'Đã cập nhật công nợ.');
       };
     }
+    node.querySelector('#cmExportDebt').onclick=()=>{
+      const rows=currentFiltered();
+      if(!rows.length){syncMessage('Chưa có hóa đơn công nợ để xuất.');return}
+      csvDownload(
+        'IDS_cong_no_'+(asOf||'hien_tai')+'.csv',
+        ['Mã khách hàng','Tên khách hàng','Số hóa đơn','Hạn thanh toán','Số tiền còn nợ (VND)','Trạng thái','Ngày quá hạn','Ghi chú'],
+        rows.map(d=>[d.code,nameOf(d.code),d.invoice,d.dueDate,d.outstanding,d.status,d.daysOverdue,d.note||''])
+      );
+    };
     node.querySelector('#cmAddDebt').onclick=()=>edit(null);
     node.querySelector('#cmDebtUpload').onclick=()=>openImport('debts',()=>{page=1;refresh()});
     query.oninput=status.onchange=()=>{page=1;render()};refresh();
@@ -1441,7 +1645,7 @@ const commerceAdmin = (() => {
     }
     status.onchange=update;form.querySelector('#cmRetryReason').onclick=update;update();
   }
-  return {mount,outcomeFields,bindOutcome};
+  return {mount,outcomeFields,bindOutcome,csvDownload};
 })();
 
 function syncWorkspaceNavigation(state){
@@ -1449,15 +1653,25 @@ function syncWorkspaceNavigation(state){
  const roleName=names[state.role]||'';
  const root=state.role==='root';
  $('sessionRole').textContent=roleName;
- $('sessionEmail').textContent=[state.fullName,state.username,state.email].filter(Boolean).join(' · ');
+ $('sessionEmail').textContent=[state.fullName,state.username,cleanEmail(state.email)].filter(Boolean).join(' · ');
  $('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':roleName;
  $('rootSaleLink').hidden=!root;
  $('accountsLink').hidden=!root;
  $('workLink').hidden=!adminWorkspace||!root;
  $('navAdmin').hidden=adminWorkspace||!root;
+ const isDemo=Boolean(document.documentElement.dataset.demo);
+ if($('changePwdBtn'))$('changePwdBtn').hidden=isDemo||state.authSource!=='standalone';
+ const logoutForm=$('logoutForm');
+ if(logoutForm&&!isDemo){
+  if(state.authSource==='chatgpt')logoutForm.action='/signout-with-chatgpt?return_to=%2Flogin';
+  else{
+   logoutForm.action='/api/auth/logout';
+   logoutForm.onsubmit=()=>{try{sessionStorage.removeItem('ids-crm-auth-token')}catch{}};
+  }
+ }
 }
 $('workNav').hidden=adminWorkspace;
-$('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':'Điều hành kinh doanh';
+$('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':supervisorWorkspace?'Giám sát':'Điều hành kinh doanh';
 if(adminWorkspace){
  $('lookup').remove();
  $('bod').remove();
@@ -1471,7 +1685,4 @@ document.querySelector('.skip').addEventListener('click',event=>{
  $('main').focus();
 });
 window.addEventListener('hashchange',route);
-dashboard();
-route();
-$('startup').hidden=true;
 loadState();
