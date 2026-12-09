@@ -1,6 +1,78 @@
 # IDS CRM Tool
 
-Website theo dõi hoạt động chăm sóc khách hàng, lịch sử mua hàng, công nợ và đề xuất mở điểm của IDS. Bản mã nguồn công khai khởi tạo với danh mục khách hàng trống.
+Hệ thống theo dõi hoạt động chăm sóc khách hàng, lịch sử mua hàng (dầu nhờn & phụ tùng), tuổi nợ phải thu, báo cáo điều hành PCO và xét duyệt đề xuất mở điểm của **IDS**.
+
+- [**Trang truy cập công khai & Demo 5 vai trò trên GitHub Pages**](https://nguyencaodat1-vata.github.io/IDS-CRM-TOOL/)
+- **Bản Demo 5 vai trò trực tiếp trên trình duyệt (SQLite WASM)**: mở mục `Đăng nhập demo (5 vai trò)` ngay trên trang GitHub Pages.
+
+## 5 Vai trò và phân quyền nghiệp vụ
+
+| Vai trò | Tài khoản mặc định | Tài khoản Demo | Nghiệp vụ chính |
+| --- | --- | --- | --- |
+| **Sale** | `salerep01`, `salerep02`, … | `salerep.demo` / `SaleRep!Demo26` | Xem khách phụ trách, ghi nhật ký chăm sóc (kèm chụp ảnh ghé thăm), tra cứu sản lượng – phụ tùng – công nợ và gửi đề xuất mở điểm. |
+| **Sale Admin** | `saleadmin01` | `saleadmin.demo` / `SaleAdmin!Demo26` | Quản lý danh mục khách hàng (nhập CSV / nạp dữ liệu mẫu), quản lý *Lý do chưa mua*, nhập Excel mua hàng & công nợ, **tổng hợp PCO tự động** và bổ sung ảnh mở điểm. |
+| **Giám sát** | `giamsat01` | `giamsat.demo` / `GiamSat!Demo26` | Xem báo cáo giám sát PCO & tuổi nợ toàn đội, theo dõi nhật ký chăm sóc và duyệt hoặc từ chối đề xuất mở điểm. |
+| **Giám đốc** | `giamdoc01` | `giamdoc.demo` / `GiamDoc!Demo26` | Xem báo cáo điều hành PCO, xuất CSV báo cáo, kiểm soát tuổi nợ phải thu, hợp đồng đầu tư, hồ sơ khách hàng và duyệt mở điểm. |
+| **Admin Root** | `adminroot` | `adminroot.demo` / `AdminRoot!Demo26` | Quản lý toàn bộ tài khoản nhân sự (`/accounts`), cấp thông tin truy cập trực tiếp hoặc mã kích hoạt 24 giờ, làm việc theo từng mã Sale và truy cập mọi phân hệ. |
+
+## Chế độ vận hành độc lập & Tương thích ngược
+
+Hệ thống hỗ trợ **chạy độc lập hoàn toàn** trên Cloudflare Workers + D1 + R2 mà không phụ thuộc vào ChatGPT Sites (đồng thời vẫn tương thích ngược nếu triển khai sau cổng ChatGPT Sites):
+
+1. **Khởi tạo Admin Root lần đầu**: Khi triển khai mới chưa cấu hình `IDS_ADMIN_PASSWORD`, mở `/login` để khởi tạo tài khoản `adminroot` (băm chuẩn WebCrypto `PBKDF2-SHA256` 100.000 vòng, phiên ký `HMAC-SHA256`).
+2. **Cấp quyền cho nhân sự (`/accounts`)**:
+   - **Cách 1 (Cấp trực tiếp)**: Admin Root tạo/chỉnh sửa tài khoản và thiết lập thông tin xác thực ngay trên trang `/accounts`.
+   - **Cách 2 (Mã kích hoạt 24 giờ)**: Admin Root bấm **Cấp mã** để tạo mã dùng một lần (hiệu lực 24 giờ); nhân sự mở tab **Kích hoạt mã 24h** tại `/login` để kích hoạt tài khoản.
+3. **Kết nối từ GitHub Pages tới máy chủ riêng**: Trên trang chủ GitHub Pages, bấm nút **Máy chủ CRM** ở góc phải trên cùng để trỏ tới địa chỉ Cloudflare Worker hoặc tên miền riêng của IDS (`IDS_CORS_ORIGIN`).
+
+## Nghiệp vụ Mua hàng, Phụ tùng, Công nợ & Tự động tổng hợp PCO
+
+- **Danh mục Lý do chưa mua**: Tự động khởi tạo sẵn 5 lý do tiêu chuẩn của IDS ngay khi cài mới; Sale Admin có thể thêm, đổi tên hoặc bật/tắt trạng thái sử dụng.
+- **Nhập Excel Mua hàng (`/templates/mua-hang.xlsx`)**:
+  - Hỗ trợ cả sản lượng dầu nhờn (**Số lít**) và cột tùy chọn **Phụ tùng (chiếc)** trên cùng biểu mẫu (kèm sheet *Hướng dẫn* và định dạng Văn bản giữ số `0` đầu cho mã khách 10 chữ số).
+  - Kiểm tra trùng lặp theo khóa `(Mã khách hàng, Số hóa đơn, Dòng hóa đơn)`: bỏ qua dòng trùng khớp hoàn toàn và cảnh báo nếu lệch số liệu.
+- **Nhập Excel Công nợ (`/templates/cong-no.xlsx`) & Báo cáo Tuổi nợ BOD**:
+  - Cập nhật số dư hiện tại theo từng hóa đơn (`0` đồng = Đã tất toán; để trống ô ghi chú khi nhập hàng loạt sẽ giữ nguyên ghi chú thu nợ đang lưu).
+  - Tự động phân nhóm tuổi nợ trên Dashboard điều hành (`Còn hạn`, `Quá hạn 1–30 ngày`, `Quá hạn > 30 ngày`) và liệt kê danh sách khách hàng quá hạn cao nhất, hỗ trợ **Xuất CSV** công nợ và PCO.
+- **Tổng hợp PCO tự động (`Quản trị dữ liệu -> Kết quả PCO -> Tổng hợp PCO từ giao dịch`)**:
+  - Tự động cộng `Chỉ tiêu (L)` và `Chỉ tiêu gara` từ hồ sơ khách hàng, tính `Sản lượng đạt (L)`, số `Điểm bán đạt ≥ 18 L` và tổng `Phụ tùng (chiếc)` từ hóa đơn trong tháng cho từng mã Sale và dòng `Tổng nhóm`.
+
+## Chạy, Kiểm thử & Triển khai dự án
+
+Yêu cầu **Node.js 22.13+** và `npm`:
+
+```sh
+# Cài đặt thư viện
+npm ci
+
+# Chạy máy chủ phát triển cục bộ
+npm run dev
+
+# Chạy kiểm thử tự động (xác thực độc lập, Demo 5 vai trò, Excel, PCO, công nợ, duyệt mở điểm)
+npm test
+
+# Kiểm tra bản dựng Cloudflare Worker & bản tĩnh GitHub Pages
+npm run build
+npm run build:pages
+```
+
+### Triển khai độc lập lên Cloudflare Workers
+
+1. Tạo cơ sở dữ liệu D1 và bucket R2 trên Cloudflare, cập nhật `database_id` trong `wrangler.jsonc`.
+2. Chạy migration và triển khai:
+   ```sh
+   npm run db:migrate
+   npm run deploy:worker
+   ```
+3. Các biến môi trường tùy chọn trên Worker:
+   - `IDS_ADMIN_PASSWORD`: Khóa khởi tạo mặc định ban đầu cho `adminroot`.
+   - `IDS_AUTH_SECRET`: Khóa bí mật ký phiên làm việc (nếu bỏ trống, hệ thống tự sinh khóa 256-bit lưu trong D1).
+   - `IDS_CORS_ORIGIN`: Danh sách tên miền frontend được phép gọi API (mặc định đã bật sẵn `nguyencaodat1-vata.github.io`).
+   - `IDS_TRUSTED_ORIGIN` & `IDS_ADMIN_EMAIL`: Chỉ cần thiết nếu vẫn chạy qua cổng ChatGPT Sites.
+
+### Đồng bộ tự động GitHub Pages
+
+Kho mã nguồn đã tích hợp sẵn workflow `.github/workflows/deploy-pages.yml`: mỗi khi đẩy commit mới lên nhánh `main`, GitHub Actions tự động chạy `npm test`, đóng gói `npm run build:pages` và xuất bản lên nhánh `gh-pages`.. Bản mã nguồn công khai khởi tạo với danh mục khách hàng trống.
 
 [**Trang truy cập công khai trên GitHub Pages**](https://nguyencaodat1-vata.github.io/IDS-CRM-TOOL/) · [**Mở website IDS CRM**](https://ids-dashboard-bod.nguyencaodat1.chatgpt.site/login) · [**Quản lý họ và tên**](https://ids-dashboard-bod.nguyencaodat1.chatgpt.site/accounts)
 
