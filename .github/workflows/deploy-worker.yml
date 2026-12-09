@@ -1,0 +1,68 @@
+name: Deploy Cloudflare Worker
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "cloudflare-worker-deploy"
+  cancel-in-progress: true
+
+jobs:
+  deploy-worker:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      IDS_CRM_SERVER_URL: ${{ vars.IDS_CRM_SERVER_URL }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify standalone Worker bundle
+        run: npm run build:worker
+
+      - name: Deploy Worker + D1 (+ R2 if enabled) to Cloudflare
+        id: cf
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        run: node scripts/deploy-cloudflare.mjs
+
+      - name: Auto-connect deployed Worker URL to GitHub Pages
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && (steps.cf.outputs.worker_url != '' || env.IDS_CRM_SERVER_URL != '') }}
+        env:
+          DEPLOYED_URL: ${{ env.IDS_CRM_SERVER_URL != '' && env.IDS_CRM_SERVER_URL || steps.cf.outputs.worker_url }}
+        run: |
+          git fetch origin gh-pages:refs/remotes/origin/gh-pages
+          IDS_CRM_SERVER_URL="$DEPLOYED_URL" npm run build:pages
+          export GIT_INDEX_FILE=/tmp/gh-pages-worker.index
+          rm -f "$GIT_INDEX_FILE"
+          git --work-tree=dist-pages add -A
+          TREE=$(git write-tree)
+          COMMIT=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$TREE" -p refs/remotes/origin/gh-pages -m "Tự động gắn địa chỉ Cloudflare Worker vào Máy chủ CRM (${GITHUB_SHA::7})")
+          git push origin "$COMMIT:refs/heads/gh-pages"
+
+      - name: Write deployment guide when CLOUDFLARE_API_TOKEN is not set yet
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
+        run: |
+          cat << 'EOF' >> "$GITHUB_STEP_SUMMARY"
+          ## Bản dựng Cloudflare Worker độc lập đã sẵn sàng (`dist-worker/index.js`)
+
+          Để kích hoạt tự động tạo cơ sở dữ liệu D1, triển khai Worker `ids-crm-tool` và gắn thẳng URL vào nút **Máy chủ CRM** trên GitHub Pages:
+          1. Mở Cloudflare Dashboard -> **My Profile -> API Tokens -> Create Token** -> chọn mẫu **Edit Cloudflare Workers** (thêm quyền **Account -> D1 -> Edit** và **R2 Storage -> Edit** nếu dùng R2).
+          2. Vào kho GitHub này -> **Settings -> Secrets and variables -> Actions -> New repository secret**.
+          3. Đặt tên `CLOUDFLARE_API_TOKEN`, dán token vào và bấm **Re-run jobs** (hoặc **Run workflow**).
+          EOF
