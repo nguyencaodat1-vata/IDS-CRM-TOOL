@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 230" width="440" height="230" role="img" aria-labelledby="heading">
+  <title id="heading">Sơ đồ minh họa ghé thăm</title>
+  <rect width="440" height="230" fill="#f4f6f2"/>
+  <g font-family="sans-serif" text-anchor="middle" fill="#204333">
+    <text x="220" y="34" font-size="20" font-weight="bold">Sơ đồ minh họa ghé thăm</text>
+    <rect x="54" y="57" width="332" height="118" rx="6" fill="#fff" stroke="#4c775f" stroke-width="4"/>
+    <path d="M66 117h308M66 154h308" stroke="#4c775f" stroke-width="4"/>
+    <g fill="#c1dac7" stroke="#467459" stroke-width="2">
+      <rect x="98" y="80" width="34" height="36"/><rect x="146" y="85" width="58" height="31"/>
+      <rect x="244" y="78" width="32" height="38"/><rect x="292" y="85" width="53" height="31"/>
+      <rect x="98" y="133" width="65" height="20"/><rect x="200" y="132" width="46" height="21"/>
+    </g>
+    <text x="220" y="201" font-size="16">Kệ hàng mẫu</text>
+  </g>
+</svg>

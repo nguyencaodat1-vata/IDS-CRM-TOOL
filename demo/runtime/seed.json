@@ -1,0 +1,122 @@
+{
+  "directory": [
+    [
+      "9900000001",
+      "Garage Mẫu 01",
+      "DEMO01",
+      "Garage",
+      "Tuyến A",
+      "",
+      "",
+      0,
+      180,
+      null,
+      "Đã mua",
+      "Đã nhận hàng và đối chiếu hóa đơn."
+    ],
+    [
+      "9900000002",
+      "Cửa hàng Mẫu 02",
+      "DEMO01",
+      "Cửa hàng phụ tùng",
+      "Tuyến A",
+      "",
+      "",
+      0,
+      120,
+      null,
+      "Chưa mua",
+      "Còn tồn kho"
+    ],
+    [
+      "9900000003",
+      "Xưởng dịch vụ Mẫu 03",
+      "DEMO01",
+      "Xưởng dịch vụ",
+      "Tuyến A",
+      "",
+      "",
+      0,
+      90,
+      null,
+      "Chưa mua",
+      "Chờ chương trình"
+    ],
+    [
+      "9900000004",
+      "Garage Mẫu 04",
+      "DEMO02",
+      "Garage",
+      "Tuyến B",
+      "",
+      "",
+      0,
+      200,
+      null,
+      "Đã mua",
+      "Xác nhận đã nhận đủ hàng."
+    ],
+    [
+      "9900000005",
+      "Điểm bảo dưỡng Mẫu 05",
+      "DEMO01",
+      "Garage",
+      "Tuyến A",
+      "",
+      "",
+      0,
+      100,
+      null,
+      "",
+      ""
+    ],
+    [
+      "9900000006",
+      "Xưởng xe Mẫu 06",
+      "DEMO02",
+      "Xưởng dịch vụ",
+      "Tuyến B",
+      "",
+      "",
+      0,
+      160,
+      null,
+      "Chưa mua",
+      "Garage vắng khách"
+    ],
+    [
+      "9900000007",
+      "Cửa hàng Mẫu 07",
+      "DEMO02",
+      "Cửa hàng phụ tùng",
+      "Tuyến B",
+      "",
+      "",
+      0,
+      80,
+      null,
+      "Đã mua",
+      "Đã lấy đơn bổ sung."
+    ],
+    [
+      "9900000008",
+      "Garage Mẫu 08",
+      "DEMO02",
+      "Garage",
+      "Tuyến B",
+      "",
+      "",
+      0,
+      110,
+      null,
+      "Chưa mua",
+      "Mua hàng đối thủ"
+    ]
+  ],
+  "sales": {
+    "DEMO01": "Sale mẫu · Tuyến A",
+    "DEMO02": "Sale mẫu · Tuyến B"
+  },
+  "pco": [],
+  "inv": {}
+}
