@@ -104,7 +104,7 @@
         return Response.json({error:'Vui lòng đăng nhập lại vào nhóm demo.'}, {status:401});
       }
       const request = new Request(input instanceof Request ? input : path.href, options);
-      const headers = new Headers({Authorization:'Bearer ' + token});
+      const headers = new Headers({'X-IDS-Demo-Session':token});
       const type = request.headers.get('Content-Type');
       if (type) headers.set('Content-Type',type);
       try {

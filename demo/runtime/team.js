@@ -37,7 +37,7 @@
   async function revoke(token) {
     if (!token) return;
     const response = await service('/session', {
-      method:'DELETE', headers:{Authorization:'Bearer ' + token},
+      method:'DELETE', headers:{'X-IDS-Demo-Session':token},
     });
     if (!response.ok && response.status !== 401 && response.status !== 403) {
       throw Error('Máy chủ chưa xác nhận đăng xuất. Vui lòng thử lại.');
