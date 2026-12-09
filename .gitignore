@@ -13,6 +13,7 @@
 /dist/
 /dist-pages/
 /dist-worker/
+/dist-netlify/
 .wrangler.deploy.json
 /.next/
 /.vinext/
