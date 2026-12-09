@@ -74,18 +74,19 @@ function dashboard(){
  const scope=pcoScope();
  const {row,rows,isGroup}=scope;
  const roster=directory.filter(r=>crmRep==='all'||r[2]===crmRep);
- const n=roster.length,purchased=roster.filter(r=>r[10]==='Đã mua').length,unbought=roster.filter(r=>r[10]==='Chưa mua').length,contacts=roster.reduce((s,r)=>s+(r[7]||0),0);
+ const outcomes=reportedPurchaseOutcomes(records);
+ const n=roster.length,purchased=roster.filter(r=>(outcomes.get(r[0])?.buyStatus||r[10])==='Đã mua').length,unbought=roster.filter(r=>(outcomes.get(r[0])?.buyStatus||r[10])==='Chưa mua').length,contacts=roster.reduce((s,r)=>s+(r[7]||0),0);
  const pcoBody=(r)=>'<tr><td>'+safe(r[0])+'</td>'+[r[1],r[3]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[6])+'</td>'+[r[2],r[4]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[7])+'</td><td class="n">'+f(r[5])+'</td></tr>';
  $('bod').innerHTML='<div class="bar"><div><p class="eyebrow">Ban Giám đốc</p><h1>Báo cáo điều hành</h1><p class="sub">Kết quả bán hàng, chăm sóc khách hàng và tiến độ hợp đồng đầu tư.</p></div><div class="actions">'+pr+'</div></div>'+
  '<nav class="report-nav no-print" aria-label="Các phần của báo cáo"><button type="button" data-jump="pcoReport">Kết quả PCO</button><button type="button" data-jump="careReport">Chăm sóc</button><button type="button" data-jump="investmentReport">Hợp đồng đầu tư</button><button type="button" data-jump="directoryBox">Danh mục khách</button></nav><section class="box" id="pcoReport"><div class="sectiontop"><div><h2>Kết quả PCO</h2><p class="sub">'+safe(scope.caption)+'</p></div><div class="filters"><label class="control">Tháng <select id="pcoMonth">'+(scope.months.length?scope.months.map(m=>opt(m,m)).join(''):opt('','Chưa có kỳ'))+'</select></label><label class="control">Phạm vi <select id="dsr">'+scope.options+'</select></label></div></div>'+
  '<div class="cards">'+val('Sản lượng bán ra',f(row[3])+' <small>L</small>',f(row[1])+' L chỉ tiêu · '+pct(row[6]),row[6]==null?null:100*row[6])+val('Điểm bán 18 L',f(row[4])+' <small>gara</small>',f(row[2])+' gara chỉ tiêu · '+pct(row[7]),row[7]==null?null:100*row[7])+val('Phụ tùng',row[5]==null?'—':f(row[5])+' <small>chiếc</small>',row[5]==null?'Ô trống trong bảng PCO':'Số chiếc ghi trong bảng PCO')+val('DSR trong phạm vi',String(rows.length),isGroup?'Số dòng nhân viên trong phạm vi':'Dòng Sale đang chọn')+'</div>'+
  '<div class="scroll tablewrap"><table class="table"><thead><tr><th>DSR</th><th class="n">Chỉ tiêu (L)</th><th class="n">Đạt (L)</th><th class="n">% lít</th><th class="n">Chỉ tiêu gara</th><th class="n">Gara đạt</th><th class="n">% gara</th><th class="n">Phụ tùng (chiếc)</th></tr></thead><tbody>'+(rows.map(pcoBody).join('')||'<tr><td colspan="8" class="empty-row">Chưa có dòng nhân viên trong phạm vi này.</td></tr>')+'</tbody></table></div>'+
  scope.note+'</section><div class="report-section" id="careReport">'+bodCare()+'</div>'+
- '<div class="twocol"><section class="box"><div class="sectiontop"><div><h2>Hoạt động CRM</h2><p class="sub">Danh mục và trạng thái Sale đã nhập · Chưa xác định kỳ</p></div><label class="control">Sale <select id="crmRep">'+opt('all','Tất cả Sale')+repOptions().map(([k,v])=>opt(k,v)).join('')+'</select></label></div>'+
+ '<div class="twocol"><section class="box"><div class="sectiontop"><div><h2>Hoạt động CRM</h2><p class="sub">Kết quả mua theo lần chăm sóc mới nhất hoặc phân loại sẵn có trong hồ sơ.</p></div><label class="control">Sale <select id="crmRep">'+opt('all','Tất cả Sale')+repOptions().map(([k,v])=>opt(k,v)).join('')+'</select></label></div>'+
  '<div class="mini"><div><b>'+n+'</b><span>Khách quản lý</span></div><div><b>'+new Set(roster.map(r=>r[2])).size+'</b><span>Sale</span></div><div><b>'+contacts+'</b><span>Lượt liên hệ</span></div><div><b>'+purchased+'</b><span>'+statusLink('Đã mua','KH đã mua')+'</span></div></div>'+
  line('Trạng thái “Chưa mua”',statusLink('Chưa mua',f(unbought)+' khách'))+line('Chưa phân loại',statusLink('Chưa phân loại',f(n-purchased-unbought)+' khách'))+line('Ghé thăm có ảnh trong nhật ký',safe(liveReady?careRows().filter(a=>a.data.photo&&(crmRep==='all'||a.data.rep===crmRep)).length:'Đang chờ dữ liệu'))+
  '<details><summary>Xem phạm vi số liệu CRM</summary><p class="hint">Tệp hoạt động ghi số lượt liên hệ và nhãn mua do Sale nhập. Lượt ghé có ảnh cần mã lượt và ảnh chụp trong phiên. Không có thời gian chốt chung giữa các sheet.</p></details></section>'+
- box('Chỉ số chờ dữ liệu','Cần tiếp nhận các nguồn sau để xem kết quả toàn đội.',line('Doanh số tháng / theo SKU',miss('Chưa có dòng giao, trả và giá'))+line('Công nợ / quá hạn',miss('Chưa có sổ chi tiết'))+line('Khách cần nhắc mua lại',miss('Chưa đủ lịch sử giao dịch')))+
+ box('Mua hàng và công nợ','Tra cứu theo mã khách hàng.', '<p>Xem ngày mua gần nhất, sản lượng từng tháng theo sản phẩm và dư nợ từng chứng từ.</p><a class="back-bod" href="#customer">Tra cứu khách hàng</a>')+
  '</div><div class="report-section" id="investmentReport">'+investmentList()+'</div>'+
  '<details class="box no-print" id="directoryBox"'+(directoryOpen?' open':'')+'><summary>Danh mục tra cứu · '+f(directory.length)+' mã CRM</summary><p class="hint">Chọn mã để mở báo cáo của đúng khách hàng.</p><div class="picker"><label for="directoryRep">Sale phụ trách</label><select id="directoryRep">'+opt('all','Tất cả Sale')+repOptions().map(([k,v])=>opt(k,v)).join('')+'</select><label for="directoryStatus">Trạng thái mua</label><select id="directoryStatus">'+opt('all','Tất cả trạng thái')+['Đã mua','Chưa mua','Chưa phân loại'].map(s=>opt(s,s)).join('')+'</select><button class="link" type="button" id="resetDir">Xóa bộ lọc</button></div><div id="directoryTable"></div></details>';
  $('pcoMonth').value=month; $('pcoMonth').disabled=!scope.months.length; $('dsr').disabled=!scope.months.length; $('pcoMonth').onchange=e=>{month=e.target.value;dsr='all';dashboard()};
@@ -98,7 +99,8 @@ function dashboard(){
  showDirectory();
 }
 function showDirectory(){
- const rows=directory.filter(r=>(directoryRep==='all'||r[2]===directoryRep)&&(directoryStatus==='all'||(r[10]||'Chưa phân loại')===directoryStatus));
+ const outcomes=reportedPurchaseOutcomes(records);
+ const rows=directory.filter(r=>(directoryRep==='all'||r[2]===directoryRep)&&(directoryStatus==='all'||(outcomes.get(r[0])?.buyStatus||r[10]||'Chưa phân loại')===directoryStatus));
  const pageSize=12;
  const start=directoryPage*pageSize,sub=rows.slice(start,start+pageSize);
  const tableRows=sub.length ? sub.map(r=>'<tr><td>'+codeLink(r[0])+'</td><td>'+safe(r[1])+'</td><td>'+safe(r[2])+'</td><td>'+safe(r[4])+'</td></tr>').join('') : '<tr><td class="empty-row" colspan="4">Không có khách hàng khớp bộ lọc.</td></tr>';
@@ -114,18 +116,20 @@ function customerPage(id,status){
   return;
  }
  const r=byCode.get(id)?.[0],name=r?.[1]||id;
- const crmStatus=r?r[10]||'Chưa phân loại':'Chưa có bản ghi CRM theo mã';
+ const recentOutcome=reportedPurchaseOutcomes(records).get(id);
+ const crmStatus=recentOutcome?.buyStatus||(r?r[10]||'Chưa phân loại':'Chưa có bản ghi CRM theo mã');
  view.innerHTML='<div class="bar"><div><p class="eyebrow">Báo cáo khách hàng</p><h1>'+safe(name)+'</h1><div class="metas"><span class="code">Mã '+safe(id)+'</span><span>'+safe(r?.[4]||'')+'</span><span>·</span><span>'+safe(r?'CRM · '+repLabel(r[2]):'Nguồn hợp đồng đầu tư')+'</span></div></div><div class="actions"><a class="back-bod" href="/director#bod">Về báo cáo điều hành</a>'+pr+'</div></div>'+
+ '<div id="customerCommerce" class="twocol" aria-label="Mua hàng và công nợ"><p class="hint" role="status">Đang tải giao dịch và công nợ…</p></div>'+
  customerCare(id)+investmentPanel(id)+'<div class="twocol">'+box('Hồ sơ và chăm sóc',r?'Thông tin trong hồ sơ CRM.':'Hồ sơ từ mẫu hợp đồng đầu tư.',
- field('Sale phụ trách',r?repLabel(r[2]):'Chưa xác định')+field('Loại hình kinh doanh',r?.[3]||'Chưa ghi nhận')+field('Tình trạng mua',crmStatus)+(r?field('Phản hồi ghi nhận',r[11]||'Chưa ghi nhận')+field('Liên hệ trong hồ sơ',r[6])+field('Lượt liên hệ trong hồ sơ',r[7]):field('Liên hệ trong hồ sơ CRM','Chưa có dữ liệu gốc'))+
+ field('Sale phụ trách',r?repLabel(r[2]):'Chưa xác định')+field('Loại hình kinh doanh',r?.[3]||'Chưa ghi nhận')+field(recentOutcome?'Kết quả mua ở lần chăm sóc gần nhất':'Tình trạng mua trong hồ sơ',crmStatus)+(recentOutcome?.reasonLabel?field('Lý do chưa mua',recentOutcome.reasonLabel):'')+(r?field('Phản hồi ghi nhận',r[11]||'Chưa ghi nhận')+field('Liên hệ trong hồ sơ',r[6])+field('Lượt liên hệ trong hồ sơ',r[7]):field('Liên hệ trong hồ sơ CRM','Chưa có dữ liệu gốc'))+
  '')+
  box('Chỉ tiêu bán hàng theo khách','Theo số liệu trong hồ sơ CRM.',
  field('Chỉ tiêu (lít)',r?f(r[8])+' L':'Chưa có bản giao chỉ tiêu')+field('Thực đạt',r&&r[9]!=null?f(r[9])+ ' L':'Chưa nhập')+field('Tỷ lệ hoàn thành',r&&r[8]>0&&r[9]!=null?pct(r[9]/r[8]):'Chưa đủ cơ sở tính')+
  '<p class="hint">Chỉ tiêu trong hồ sơ CRM được theo dõi riêng với cam kết của hợp đồng đầu tư.</p>')+'</div>'+
- '<div class="threesections">'+box('Lịch sử mua và SKU','Doanh số tháng, dòng hàng và sản lượng.',line('Doanh số tháng',miss('Chưa có dữ liệu'))+line('Chi tiết theo SKU',miss('Chưa có dòng giao / trả'))+(r?'<p class="hint">Ngày mua gần nhất trong CRM · '+safe(r[5]||'chưa ghi nhận')+'. Cần đối chiếu chứng từ trước khi nhắc mua lại.</p>':'<p class="hint">Mẫu đầu tư chỉ cung cấp sản lượng theo nhóm sản phẩm của hợp đồng.</p>'))+
- box('Công nợ chi tiết','Theo mã khách và từng chứng từ.',line('Dư nợ / quá hạn',miss('Chưa có sổ công nợ'))+'<p class="hint">Chi tiết cần có số chứng từ, ngày đến hạn, phải thu, tiền đã phân bổ và số còn lại.</p>')+
+ '<div>'+
  (investments().some(c=>c.id===id)?box('Việc cần theo dõi','Theo biểu xác nhận của NPP IDS.','<p class="hint">Tiếp tục hoàn thành sản lượng cam kết còn lại của hợp đồng. Nhân sự phụ trách và hạn xử lý chưa có trong mẫu.</p>'):box('Đầu tư và sản lượng','Tra đúng mã trong hồ sơ hợp đồng.',miss('Chưa có hồ sơ khớp mã')+'<p class="hint">Chưa xác định khoản đầu tư, cam kết và sản lượng đủ điều kiện của khách này.</p>'))+'</div>';
  bindMatrix(id);
+ loadCustomerCommerceReport(id,$('customerCommerce'));
 }
 function clearValidation(){
  if(adminWorkspace)return;
@@ -268,6 +272,9 @@ window.addEventListener('afterprint',()=>{
  printDetails=null;
 });
 /* IDS_OPERATIONS */
+/* IDS_COMMERCE_REPORT */
+/* IDS_EXCEL */
+/* IDS_COMMERCE_ADMIN */
 function syncWorkspaceNavigation(state){
  const names={root:'Admin Root',saleadmin:'Sale Admin',director:'Giám đốc',supervisor:'Giám sát'};
  const roleName=names[state.role]||'';

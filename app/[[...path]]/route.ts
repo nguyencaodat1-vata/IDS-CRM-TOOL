@@ -1,5 +1,10 @@
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
+import {buyStatusSchema,careOutcome,commerceRequest} from '../commerce';
+import commerceAdmin from '../../ui/commerce-admin.js?raw';
+import commerceExcel from '../../ui/commerce-excel.js?raw';
+import commerceTemplates from '../../ui/commerce-templates.js?raw';
+import commerceReport from '../../ui/commerce-report.js?raw';
 import template from '../../ui/index.html?raw';
 import ui from '../../ui/operations.js?raw';
 import proposalPhotos from '../../ui/proposal-photos.js?raw';
@@ -12,7 +17,10 @@ import salePage from '../../ui/sale.html?raw';
 import { AccessError, listAccounts, resolveSession, saleState, saveAccount, ensureUsernames, listUsernames, editUsername, activateUsername } from '../roles';
 const withPhotoTools=(markup:string)=>markup.replace('/* IDS_PROPOSAL_PHOTOS */',()=>proposalPhotos);
 const saleWorkspace=withPhotoTools(salePage);
-const page=withPhotoTools(template).replace('__IDS_SEED__',()=>JSON.stringify(seed).replaceAll('<','\\u003c')).replace('/* IDS_OPERATIONS */',()=>ui).replace('/* IDS_CSS */',()=>css);
+const commerceTemplate = template.replace('/* IDS_COMMERCE_ADMIN */',()=>commerceAdmin)
+ .replace('/* IDS_EXCEL */',()=>commerceTemplates+'\n'+commerceExcel)
+ .replace('/* IDS_COMMERCE_REPORT */',()=>commerceReport);
+const page=withPhotoTools(commerceTemplate).replace('__IDS_SEED__',()=>JSON.stringify(seed).replaceAll('<','\\u003c')).replace('/* IDS_OPERATIONS */',()=>ui).replace('/* IDS_CSS */',()=>css);
 function html(content: string, status = 200) {
  return new Response(content, {status, headers: {
   'content-type': 'text/html; charset=utf-8',
@@ -29,7 +37,7 @@ const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(v+
 const dateOpt=z.union([day,z.literal('')]);
 const rep=z.string().trim().regex(/^[A-Za-z0-9_-]{1,40}$/);
 const customer=z.object({name:required,rep,area:short,segment:short,status:z.enum(['','Đã mua','Chưa mua']),feedback:note,lastBuy:dateOpt,lastContact:dateOpt,contacts:z.number().int().min(0).max(1e7),target:optionalQty,actual:optionalQty});
-const care=z.object({code,rep,type:z.enum(['Gọi điện','Zalo / email','Ghé thăm','Khác']),at:z.string().datetime().refine(v=>Date.parse(v)<=Date.now()+300000),summary:note.min(1),next:short,due:dateOpt,done:z.boolean()}).refine(v=>!v.due||!!v.next);
+const care=z.object({code,rep,type:z.enum(['Gọi điện','Zalo / email','Ghé thăm','Khác']),at:z.string().datetime().refine(v=>Date.parse(v)<=Date.now()+300000),summary:note.min(1),next:short,due:dateOpt,done:z.boolean(),buyStatus:buyStatusSchema.optional(),reasonId:z.string().max(64).optional()}).refine(v=>!v.due||!!v.next);
 const proposal=z.object({name:required,area:required,rep,reason:note.min(1),contact:short,status:z.enum(['Chờ xem xét','Đã duyệt','Từ chối'])});
 const pco=z.object({month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),name:required,liters:optionalQty,garages:optionalQty,actual:optionalQty,points:optionalQty,parts:optionalQty,groupName:short.optional(),isGroupTotal:z.boolean().optional()});
 const investment=z.object({code,start:day,end:day,asOf:day,amount:optionalQty,monthly:z.number().positive(),months:z.number().int().positive().max(600),elapsed:z.number().int().nonnegative().max(600),matrix:z.record(z.string().regex(/^\d{4}$/),z.array(z.array(optionalQty).length(12)).length(3))}).refine(v=>v.end>=v.start&&v.elapsed<=v.months);
@@ -61,6 +69,7 @@ async function proposalForm(req:Request) {
 }
 const asVersion=z.coerce.number().int().positive();
 
+const knownCustomers=ids;
 const seedReps = new Map<string,string>(seed.directory.map(r=>[String(r[0]),String(r[2])]));
 async function assignedRep(id: string) {
  const current = await find('customer',id);
@@ -102,6 +111,10 @@ async function handle(req:Request){
   return json(await activateUsername(req,db(),session,ownerEmail));
  }
  if(!session.role)fail(403,'Tài khoản chưa được cấp quyền CRM.');
+ if(path.startsWith('/api/commerce/')){
+  const grant=actorGrant(session,req.headers.get('oai-authenticated-user-id')!.trim(),ownerEmail);
+  return commerceRequest({db:db(),session,grant,base:seed.directory,known:knownCustomers,exists,assignedRep},req,url,path);
+ }
  if(path==='/api/usernames'){
   if(!root)fail(403,'Quản lý tài khoản yêu cầu quyền Admin Root.');
   if(req.method==='GET')return json(await listUsernames(db(),seed.sales));
@@ -226,6 +239,7 @@ async function handle(req:Request){
   else data.created=audit(session);
  }
  if(files.length && kind!=='proposal' && !(kind==='care' && !old && data.type==='Ghé thăm' && files.length===1))fail(400,'Ảnh chưa gắn đúng loại hồ sơ.');
+ const outcomeGuard=kind==='care'?await careOutcome(db(),seed.directory,data,old):null;
  const uploaded:string[]=[];
  try {
   if(kind==='proposal')data.photos=await appendProposalPhotos(env.BUCKET!,id,old||{},files,session,uploaded);
@@ -247,6 +261,7 @@ async function handle(req:Request){
    const assignment="COALESCE((SELECT json_extract(data,'$.rep') FROM crm_records WHERE kind='customer' AND id=?),?)=?";
    guard={sql:grant.sql+' AND '+assignment,args:[...grant.args,data.code,seedReps.get(data.code)||'',data.rep]};
   }
+  if(outcomeGuard)guard={sql:guard.sql+' AND '+outcomeGuard.sql,args:[...guard.args,...outcomeGuard.args]};
   const saved=await statement(kind,id,version,data,guard).run();
   if(!saved.meta.changes)fail(409,collision);
  }catch(error){await cleanup(env.BUCKET!,uploaded);throw error}

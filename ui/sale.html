@@ -34,6 +34,8 @@ dl{display:grid;grid-template-columns:minmax(6rem,.65fr) 1fr;gap:.35rem .75rem;m
 @media(max-width:43rem){.frame{width:calc(100% - 1.45rem)}.bar>.frame{gap:.55rem}.identity{flex-basis:100%}.account{row-gap:.25rem;justify-content:flex-end}.account .identity{text-align:right}.stats{gap:.42rem}.stat{padding:.6rem .55rem}.stat span{font-size:.9rem}.titlebar .actions{width:100%;justify-content:flex-start}.grid{grid-template-columns:1fr}.tabs{gap:0}.tabs button{padding:.4rem .55rem}.bar button{padding:.35rem .55rem}.item{padding:.7rem}.section-head{align-items:start}}
 .scope{display:grid;grid-template-columns:auto minmax(12rem,23rem) auto;align-items:center;gap:.5rem 1rem;margin:1rem 0;padding:1rem;border:1px solid #a8c8b9;border-inline-start:4px solid var(--green);background:#eaf4ee;border-radius:.6rem}.scope p{grid-row:2;grid-column:1/-1;font-size:.94rem}.scope a{grid-column:3;grid-row:1;justify-self:end}.gallery{display:flex;flex-wrap:wrap;gap:.5rem}.gallery img{width:6rem;height:4.2rem;border-radius:.35rem;object-fit:cover}.gallery:not(:empty){margin:.55rem 0}.gallery .photo{margin:0}.decision{padding:.3rem .6rem;border-inline-start:3px solid var(--border);font-size:.93rem}.scope[hidden]{display:none!important}
 @media(max-width:42rem){.scope{grid-template-columns:minmax(0,1fr) auto}.scope label{grid-column:1}.scope select{grid-row:2;grid-column:1/-1}.scope p{grid-row:3}.scope a{grid-column:2}}
+.buy-outcome{min-width:0;margin:0;padding:.8rem 1rem;border:1px solid var(--border);border-radius:.6rem}.buy-outcome legend{font-weight:700;padding:0 .25rem}.outcome-choices{display:flex;gap:.55rem;flex-wrap:wrap}.outcome-choices label{display:flex;align-items:center;gap:.5rem;padding:.5rem .8rem;border:1px solid #b3c8c0;border-radius:.5rem;cursor:pointer;font-size:1rem}.outcome-choices label:has(:checked){background:#e4f1eb;border-color:#137060}.outcome-choices input{width:1.1rem;height:1.1rem;min-height:0;margin:0;accent-color:var(--green)}.reason-field{margin-top:.8rem}.reason-field small{display:block}.reason-field .link{margin-top:.15rem}
+.trade{display:grid;gap:.65rem;min-width:0}.trade-block{border:1px solid var(--border);border-radius:.6rem;padding:0 .85rem;background:#f9fbfa;min-width:0}.trade-block>summary{cursor:pointer;padding:.72rem 0;color:var(--green);font-weight:700;overflow-wrap:anywhere}.trade-block>summary small{display:block;padding-left:1rem;font-size:.88rem;font-weight:400;color:var(--muted)}.trade-content{padding:0 0 .85rem;display:grid;gap:.55rem}.trade-content .empty{padding:.6rem .75rem;background:#eef4f0}.trade-content .month{max-width:17rem}.trade-table{width:100%;border-collapse:collapse;font-size:.94rem;margin:.2rem 0;overflow-wrap:anywhere}.trade-table th,.trade-table td{padding:.45rem .3rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}.trade-table th:last-child,.trade-table td:last-child{text-align:right;white-space:nowrap}.sku{display:block;font-size:.85rem;color:var(--muted)}.debt-line{border-top:1px solid var(--border);padding:.5rem 0;overflow-wrap:anywhere}.debt-line p{font-size:.92rem}.debt-label{font-size:.85rem;font-weight:650}.late{color:#9c381c}.trade-summary{font-size:.93rem;color:var(--muted)}.outcome-line{display:block;font-size:.93rem;color:#31534e}.profile-section{margin:1rem 0}.trade-loading{padding:.5rem 0;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -47,8 +49,8 @@ dl{display:grid;grid-template-columns:minmax(6rem,.65fr) 1fr;gap:.35rem .75rem;m
 <div class="stats"><div class="stat"><span>Khách phụ trách</span><strong id="n-clients"></strong></div><div class="stat"><span>Lượt ghé có ảnh</span><strong id="n-visits"></strong></div><div class="stat"><span>Việc cần theo dõi</span><strong id="n-tasks"></strong></div></div>
 <nav class="tabs" aria-label="Nội dung Sale"><button type="button" data-tab="journal" aria-pressed="true">Nhật ký của tôi</button><button type="button" data-tab="customers" aria-pressed="false">Khách hàng</button><button type="button" data-tab="proposals" aria-pressed="false">Đề xuất mở điểm</button></nav>
 <section class="panel" id="journal" aria-labelledby="journal-heading"><div class="section-head"><h2 id="journal-heading">Nhật ký của tôi</h2></div>
-<div class="filters"><label class="grow">Tìm trong nhật ký<input id="journal-query" type="search" placeholder="Tên khách, mã khách hoặc nội dung"></label><label>Hiển thị<select id="journal-filter"><option value="all">Tất cả hoạt động</option><option value="open">Việc cần theo dõi</option><option value="visit">Lượt ghé có ảnh</option></select></label></div><div id="journal-list" class="list"></div></section>
-<section class="panel" id="customers" aria-labelledby="customers-heading" hidden><h2 id="customers-heading">Khách hàng phụ trách</h2><div class="filters"><label class="grow">Tra cứu khách hàng<input id="customer-query" type="search" placeholder="Nhập tên, mã khách hoặc khu vực"></label></div><div id="customer-list" class="list"></div></section>
+<div class="filters"><label class="grow">Tìm trong nhật ký<input id="journal-query" type="search" placeholder="Tên khách, mã khách, kết quả hoặc lý do"></label><label>Hiển thị<select id="journal-filter"><option value="all">Tất cả hoạt động</option><option value="open">Việc cần theo dõi</option><option value="visit">Lượt ghé có ảnh</option><option>Đã mua</option><option>Chưa mua</option></select></label></div><div id="journal-list" class="list"></div></section>
+<section class="panel" id="customers" aria-labelledby="customers-heading" hidden><h2 id="customers-heading">Khách hàng phụ trách</h2><div class="filters"><label class="grow">Tra cứu khách hàng<input id="customer-query" type="search" placeholder="Nhập tên, mã khách hoặc khu vực"></label><label>Phân loại mua hàng<select id="customer-status"><option value="">Tất cả</option><option>Đã mua</option><option>Chưa mua</option><option>Chưa phân loại</option></select></label></div><div id="customer-list" class="list"></div></section>
 <section class="panel" id="proposals" aria-labelledby="proposals-heading" hidden><h2 id="proposals-heading">Đề xuất mở điểm của tôi</h2><div class="filters"><label>Trạng thái<select id="proposal-filter"><option value="">Tất cả</option><option>Chờ xem xét</option><option>Đã duyệt</option><option>Từ chối</option></select></label></div><div id="proposal-list" class="list"></div></section>
 <div class="paging" id="pager" hidden><button id="prev" type="button">Trước</button><span id="range" role="status"></span><button id="next" type="button">Sau</button></div></div>
 </main>
@@ -62,12 +64,13 @@ const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&
 const folded = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
 const includesQuery = (parts, query) => folded(parts.join(' ')).includes(folded(query));
 const integerFormat = new Intl.NumberFormat('vi-VN');
+const literFormat = new Intl.NumberFormat('vi-VN',{maximumFractionDigits:6});
 const dateFormat = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 function dateOnly(value) {
   if (!value) return 'Chưa ghi';
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').reverse().join('/') : value;
 }
-const quantity = (value,unit='') => value === null || value === undefined || value === '' ? 'Chưa nhập' : integerFormat.format(value)+unit;
+const quantity = (value,unit='') => value === null || value === undefined || value === '' ? 'Chưa nhập' : (unit===' L'?literFormat:integerFormat).format(value)+unit;
 const empty = text => '<p class="empty">'+escapeText(text)+'</p>';
 const fields = (pairs) => '<dl>'+pairs.map(([name,value])=>'<dt>'+escapeText(name)+'</dt><dd>'+escapeText(value)+'</dd>').join('')+'</dl>';
 let session = null;
@@ -76,6 +79,8 @@ let latestLoad = 0;
 let previewUrls = [];
 let rows = [];
 let customers = new Map();
+let reasons = [];
+const currentLoad = new WeakMap();
 let tab = 'journal';
 let page = 0;
 let editing = null;
@@ -90,7 +95,7 @@ function filteredKind(kind) { return rows.filter(row=>row.kind===kind); }
 function byNewest(a,b) { return String(b.data.at).localeCompare(String(a.data.at)); }
 function setNotice(message,bad=false) { $('notice').textContent=message; $('notice').classList.toggle('error',bad); }
 function sessionEnded() {
-  session=null;rows=[];customers.clear();
+  session=null;rows=[];reasons=[];customers.clear();
   $('workspace').hidden=true;$('rep-scope').hidden=true;$('new-care').disabled=true;$('new-point').disabled=true;$('identity').textContent='';
   for(const id of ['editor','detail']) if($(id).open) $(id).close();
   clearPreviews();$('journal-list').replaceChildren();$('customer-list').replaceChildren();$('proposal-list').replaceChildren();$('detail-body').replaceChildren();$('fields').replaceChildren();stopCamera();
@@ -104,11 +109,12 @@ async function request(path,options={}) {
   }
   let result;
   try { result=await response.json(); } catch { throw Error('Không đọc được dữ liệu. Vui lòng kiểm tra tài khoản rồi thử lại.'); }
-  if(!response.ok) throw Error(result.error||'Không thể thực hiện thao tác.');
+  if(!response.ok) {const error=Error(result.error||'Không thể thực hiện thao tác.');error.status=response.status;throw error;}
   return result;
 }
 async function load() {
   const ticket=++latestLoad;
+  sessionEnded();
   $('reload').hidden=true;$('rep-scope').hidden=true;$('workspace').hidden=true;
   $('new-care').disabled=true;$('new-point').disabled=true;
   setNotice('Đang tải không gian Sale…');
@@ -140,7 +146,7 @@ async function load() {
 }
 $('scope-rep').addEventListener('change',event=>{
   selectedRep=event.target.value;page=0;
-  $('journal-query').value='';$('customer-query').value='';$('proposal-filter').value='';
+  $('journal-query').value='';$('customer-query').value='';$('customer-status').value='';$('proposal-filter').value='';
   load();
 });
 function photoPath(row,id) {
@@ -167,7 +173,15 @@ function careCard(row,withCustomer=true) {
   const client=withCustomer ? '<button class="link" type="button" data-customer="'+escapeText(data.code)+'">'+escapeText(name)+' · '+escapeText(data.code)+'</button>' : '';
   const photo=data.photo?'<a class="photo" href="/api/photo/'+encodeURIComponent(row.id)+'" target="_blank" rel="noopener"><img loading="lazy" alt="Mở ảnh ghé thăm tại '+escapeText(name)+'" src="/api/photo/'+encodeURIComponent(row.id)+'"></a>':'';
   const followup=data.next?'<small>Việc tiếp theo · '+escapeText(data.next)+(data.due?' · Hạn '+escapeText(dateOnly(data.due)):'')+' · '+(data.done?'Đã xong':'Đang theo dõi')+'</small>':'';
-  return '<article class="item"><div class="row"><strong>'+escapeText(data.type)+'</strong><small>'+escapeText(Number.isNaN(time.valueOf())?'':dateFormat.format(time))+'</small></div>'+client+'<p class="line">'+escapeText(data.summary)+'</p>'+followup+photo+'</article>';
+  const outcome=data.buyStatus?'<p class="outcome-line"><b>'+escapeText(data.buyStatus)+'</b>'+(data.reasonLabel?' · '+escapeText(data.reasonLabel):'')+'</p>':'';
+  return '<article class="item"><div class="row"><strong>'+escapeText(data.type)+'</strong><small>'+escapeText(Number.isNaN(time.valueOf())?'':dateFormat.format(time))+'</small></div>'+client+outcome+'<p class="line">'+escapeText(data.summary)+'</p>'+followup+photo+'</article>';
+}
+function customerOutcomes(sortedCare) {
+  const outcomes=new Map();
+  for(const {data} of sortedCare){
+    if(data.buyStatus&&!outcomes.has(data.code))outcomes.set(data.code,data);
+  }
+  return outcomes;
 }
 function render() {
   if(!session)return;
@@ -183,13 +197,15 @@ function render() {
   let list,html,host,absent;
   if(tab==='journal') {
     const filter=$('journal-filter').value;
-    list=care.filter(({data})=>includesQuery([data.code,customerName(data.code),data.summary,data.next,data.type],$('journal-query').value))
-      .filter(row=>filter==='open'?follow(row):filter==='visit'?row.data.type==='Ghé thăm'&&row.data.photo:true);
+    list=care.filter(({data})=>includesQuery([data.code,customerName(data.code),data.summary,data.next,data.type,data.buyStatus,data.reasonLabel],$('journal-query').value))
+      .filter(row=>filter==='open'?follow(row):filter==='visit'?row.data.type==='Ghé thăm'&&row.data.photo:filter==='all'||row.data.buyStatus===filter);
     host='journal-list';html=row=>careCard(row);absent='Chưa có hoạt động phù hợp trong nhật ký của bạn.';
   } else if(tab==='customers') {
-    list=[...customers.values()].filter(row=>includesQuery([row[0],row[1],row[4]],$('customer-query').value));
+    const outcomes=customerOutcomes(care);
+    const classification=row=>outcomes.get(String(row[0]))?.buyStatus||row[10]||'Chưa phân loại';
+    list=[...customers.values()].filter(row=>includesQuery([row[0],row[1],row[4]],$('customer-query').value)&&(!$('customer-status').value||classification(row)===$('customer-status').value));
     host='customer-list';absent=customers.size?'Chưa tìm thấy khách phù hợp.':'Bạn chưa được phân công khách hàng. Liên hệ Sale Admin để kiểm tra mã Sale.';
-    html=row=>'<article class="item row"><div><button class="link" type="button" data-customer="'+escapeText(row[0])+'">'+escapeText(row[1])+'</button><small>'+escapeText(row[0])+(row[4]?' · '+escapeText(row[4]):'')+'</small></div><span class="tag">'+escapeText(row[10]||'Chưa phân loại')+'</span></article>';
+    html=row=>'<article class="item row"><div><button class="link" type="button" data-customer="'+escapeText(row[0])+'">'+escapeText(row[1])+'</button><small>'+escapeText(row[0])+(row[4]?' · '+escapeText(row[4]):'')+'</small></div><span class="tag">'+escapeText(classification(row))+'</span></article>';
   } else {
     list=filteredKind('proposal').filter(row=>!$('proposal-filter').value||row.data.status===$('proposal-filter').value);
     host='proposal-list';absent='Chưa có đề xuất phù hợp.';
@@ -206,9 +222,120 @@ function detail(code) {
   const entries=filteredKind('care').filter(r=>String(r.data.code)===code).sort(byNewest);
   $('detail-title').textContent=row[1];
   $('detail-body').innerHTML='<small>'+escapeText(code)+' · '+escapeText(session.rep)+'</small><h3>Hồ sơ CRM</h3>'+
-    fields([['Khu vực',row[4]||'Chưa ghi'],['Loại hình',row[3]||'Chưa ghi'],['Trạng thái mua',row[10]||'Chưa phân loại'],['Ngày mua gần nhất',dateOnly(row[5])],['Liên hệ gần nhất trong hồ sơ',dateOnly(row[6])],['Lượt liên hệ trong hồ sơ',quantity(row[7])],['Phản hồi đã ghi',row[11]||'Chưa ghi'],['Chỉ tiêu',quantity(row[8],' L')],['Thực đạt',quantity(row[9],' L')]])+
+    fields([['Khu vực',row[4]||'Chưa ghi'],['Loại hình',row[3]||'Chưa ghi'],['Phân loại trong hồ sơ CRM',row[10]||'Chưa phân loại'],['Liên hệ gần nhất trong hồ sơ',dateOnly(row[6])],['Lượt liên hệ trong hồ sơ',quantity(row[7])],['Phản hồi đã ghi',row[11]||'Chưa ghi'],['Chỉ tiêu trong hồ sơ',quantity(row[8],' L')],['Thực đạt trong hồ sơ',quantity(row[9],' L')]])+
+    '<div id="detail-trade" class="trade profile-section"></div>'+
     '<div class="row"><h3>Nhật ký trên website</h3><button type="button" class="primary" data-record="'+escapeText(code)+'">Ghi hoạt động</button></div><div class="list">'+(entries.length?entries.map(r=>careCard(r,false)).join(''):empty('Chưa có hoạt động trong nhật ký của khách này.'))+'</div>';
   $('detail').showModal();
+  loadCommerce('detail-trade',code);
+}
+function monthText(value) {return /^\d{4}-\d{2}$/.test(value)?value.slice(5)+'/'+value.slice(0,4):value;}
+function tradeData(host,data) {
+  const months=[...(data.months||[])].sort((a,b)=>b.month.localeCompare(a.month));
+  const debts=data.debts||[];
+  const latest=data.lastImportedDate||data.lastPurchaseDate;
+  const previous=data.latestOutcome;
+  let previousText='';
+  if(previous){
+    const date=new Date(previous.at);
+    previousText='<p class="trade-summary">Kết quả lần chăm sóc gần nhất'+
+      (Number.isFinite(date.valueOf())?' ('+escapeText(dateFormat.format(date))+')':'')+
+      ' · <strong>'+escapeText(previous.buyStatus)+'</strong>'+(previous.reasonLabel?' · '+escapeText(previous.reasonLabel):'')+'</p>';
+  }
+  const tradeLabel=data.lastImportedDate?'Ngày mua gần nhất theo giao dịch':'Ngày mua theo hồ sơ CRM';
+  const purchaseHint=latest?tradeLabel+' · '+dateOnly(latest):'Chưa ghi nhận ngày mua';
+  const visibleHistory=host.id==='detail-trade'||$('edit-form').elements.buyStatus?.value==='Đã mua';
+  const dateInfo=data.lastImportedDate&&data.lastPurchaseDate&&data.lastImportedDate!==data.lastPurchaseDate?
+    '<small>Ngày mua trong hồ sơ CRM · '+escapeText(dateOnly(data.lastPurchaseDate))+'</small>':'';
+  const purchaseBody=dateInfo+(months.length?
+    '<label class="month">Tháng có giao dịch<select data-month>'+months.map(m=>'<option value="'+escapeText(m.month)+'">'+escapeText(monthText(m.month))+'</option>').join('')+'</select></label><div data-products></div>':
+    empty('Chưa có giao dịch Excel để thống kê sản lượng theo tháng và sản phẩm.'));
+  const debtSummary=debts.length?'Còn phải thu '+quantity(data.totalOutstanding,' ₫')+' · Quá hạn '+quantity(data.overdueOutstanding,' ₫'):'Chưa có dữ liệu công nợ';
+  const debtBody=debts.length?'<small>Tình trạng tính đến '+escapeText(dateOnly(data.asOf))+'</small>'+debts.map(d=>{
+    const overdue=d.status==='Quá hạn';
+    return '<article class="debt-line"><div class="row"><strong>'+escapeText(d.invoice)+'</strong><span class="debt-label'+(overdue?' late':'')+'">'+escapeText(overdue?'Quá hạn '+d.daysOverdue+' ngày':d.status)+'</span></div><p>Còn phải thu <b>'+escapeText(quantity(d.outstanding,' ₫'))+'</b> · Hạn thanh toán '+escapeText(dateOnly(d.dueDate))+'</p>'+(d.note?'<p class="line">Ghi chú · '+escapeText(d.note)+'</p>':'')+'</article>';
+  }).join(''):empty('Sale Admin chưa cập nhật công nợ cho khách hàng này.');
+  host.innerHTML=previousText+
+    '<details class="trade-block" data-history'+(visibleHistory?' open':'')+'><summary>Lịch sử mua hàng<small>'+escapeText(purchaseHint)+'</small></summary><div class="trade-content">'+purchaseBody+'</div></details>'+
+    '<details class="trade-block"><summary>Công nợ theo chứng từ<small>'+escapeText(debtSummary)+'</small></summary><div class="trade-content">'+debtBody+'</div></details>';
+  const select=host.querySelector('[data-month]');
+  if(select){
+    const update=()=>{
+      const month=months.find(row=>row.month===select.value);
+      if(!month)return;
+      const products=month.products||[];
+      host.querySelector('[data-products]').innerHTML='<p>Tổng sản lượng tháng '+escapeText(monthText(month.month))+' · <strong>'+escapeText(quantity(month.liters,' L'))+'</strong></p>'+
+        '<table class="trade-table"><thead><tr><th scope="col">Sản phẩm / SKU</th><th scope="col">Số lít</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+escapeText(p.product||p.sku)+(p.product&&p.sku?'<span class="sku">'+escapeText(p.sku)+'</span>':'')+'</td><td>'+escapeText(quantity(p.liters,' L'))+'</td></tr>').join('')+'</tbody></table>';
+    };
+    select.onchange=update;update();
+  }
+}
+async function loadCommerce(targetId,code) {
+  const host=$(targetId);
+  if(!host)return;
+  const ticket=Symbol();
+  currentLoad.set(host,ticket);
+  host.dataset.code=code;
+  host.hidden=!code;
+  host.replaceChildren();
+  if(!session||!customers.has(code))return;
+  const scope=session;
+  const query=scope.role==='root'?'?'+new URLSearchParams({workspace:'sale',rep:scope.rep}):'';
+  const matches=()=>host.isConnected&&currentLoad.get(host)===ticket&&session===scope;
+  host.innerHTML='<p class="trade-loading" role="status">Đang tải lịch sử mua và công nợ…</p>';
+  try{
+    const result=await request('/api/commerce/customer/'+encodeURIComponent(code)+query);
+    if(matches())tradeData(host,result);
+  }catch(error){
+    if(!matches())return;
+    host.innerHTML='<p class="error" role="alert">'+escapeText(error.message)+'</p><button type="button" class="link">Tải lại thông tin khách hàng</button>';
+    host.querySelector('button').onclick=()=>loadCommerce(targetId,code);
+  }
+}
+async function loadReasons(form) {
+  const select=form.elements.reasonId, message=$('reason-message'), button=$('reload-reasons');
+  if(!select||!message||!button)return;
+  const ticket=Symbol();
+  currentLoad.set(select,ticket);
+  const scope=session,selected=select.value;
+  const applicable=()=>select.isConnected&&currentLoad.get(select)===ticket&&session===scope&&form.elements.buyStatus.value==='Chưa mua';
+  select.replaceChildren(new Option('Chọn lý do chưa mua',''));
+  select.disabled=true;button.disabled=true;message.textContent='Đang tải danh mục lý do…';
+  try{
+    const result=await request('/api/commerce/reasons');
+    if(!applicable())return;
+    reasons=result.reasons.filter(r=>r.active);
+    select.append(...reasons.map(r=>new Option(r.label,r.id)));
+    if(reasons.some(r=>r.id===selected))select.value=selected;
+    message.textContent=reasons.length?'':'Danh mục chưa có lý do đang sử dụng. Liên hệ Sale Admin để bổ sung rồi tải lại.';
+  }catch(error){
+    if(applicable()){reasons=[];message.textContent=error.message;}
+  }finally{
+    if(applicable()){select.disabled=false;button.disabled=false;}
+  }
+}
+function bindContact(form) {
+  function changeOutcome(){
+    setFormError('');
+    const status=form.elements.buyStatus.value;
+    const needsReason=status==='Chưa mua';
+    $('reason-field').hidden=!needsReason;
+    form.elements.reasonId.required=needsReason;
+    form.elements.reasonId.disabled=!needsReason;
+    if(needsReason)loadReasons(form);
+    else form.elements.reasonId.value='';
+    if(status==='Đã mua'){
+      const details=$('editor-trade')?.querySelector('[data-history]');
+      if(details)details.open=true;
+    }
+  }
+  form.querySelectorAll('[name="buyStatus"]').forEach(input=>input.addEventListener('change',changeOutcome));
+  form.elements.code.onchange=()=>{
+    form.querySelectorAll('[name="buyStatus"]').forEach(input=>{input.checked=false;});
+    changeOutcome();
+    loadCommerce('editor-trade',form.elements.code.value);
+  };
+  $('reload-reasons').onclick=()=>loadReasons(form);
+  loadCommerce('editor-trade',form.elements.code.value);
 }
 function clearPhoto() {
   capture=null;
@@ -300,6 +427,9 @@ function openEditor(kind,code='') {
       '<label>Loại hoạt động<select name="type"><option>Gọi điện</option><option>Zalo / email</option><option>Ghé thăm</option><option>Khác</option></select></label>'+
       '<label>Thời điểm (giờ Việt Nam)<input name="at" type="datetime-local" required></label>'+
       '<div class="wide camera" id="camera" hidden><h3>Ảnh ghé thăm tại điểm</h3><p>Chụp ảnh tại điểm trước khi lưu lượt ghé.</p><video id="camera-video" playsinline autoplay muted hidden></video><img alt="Ảnh vừa chụp tại điểm" id="camera-still" hidden><button type="button" id="start-camera">Mở camera</button> <button type="button" id="snap" hidden>Chụp ảnh</button></div>'+
+      '<fieldset class="buy-outcome wide"><legend>Kết quả mua hàng của lần chăm sóc này</legend><div class="outcome-choices"><label><input type="radio" name="buyStatus" value="Đã mua" required>Đã mua</label><label><input type="radio" name="buyStatus" value="Chưa mua" required>Chưa mua</label></div>'+
+      '<div id="reason-field" class="reason-field" hidden><label>Lý do chưa mua<select name="reasonId" disabled aria-describedby="reason-message"><option value="">Chọn lý do chưa mua</option></select></label><small id="reason-message" role="status"></small><button type="button" id="reload-reasons" class="link">Tải lại danh mục lý do</button></div></fieldset>'+
+      '<div id="editor-trade" class="wide trade" hidden></div>'+
       '<label class="wide">Nội dung trao đổi và kết quả<textarea name="summary" required maxlength="3000"></textarea></label>'+
       '<label>Việc tiếp theo<input name="next" maxlength="180"></label><label>Hạn theo dõi<input name="due" type="date"></label>'+
       '<label class="wide">Tiến độ việc tiếp theo<select name="done"><option value="false">Đang theo dõi</option><option value="true">Đã xong</option></select></label>';
@@ -314,6 +444,7 @@ function openEditor(kind,code='') {
   if(kind==='proposal')bindImages(6);
   if(kind==='care') {
     form.elements.code.value=code;
+    bindContact(form);
     form.elements.at.value=new Date(Date.now()+7*3600_000).toISOString().slice(0,16);
     form.elements.type.onchange=()=>{
       clearCamera();setFormError('');
@@ -334,6 +465,9 @@ $('edit-form').onsubmit=async event=>{
   data.rep=session.rep;
   if(editing.kind==='care'){
     if(!customers.has(data.code)){setFormError('Chọn khách thuộc danh mục phụ trách.');return;}
+    if(!['Đã mua','Chưa mua'].includes(data.buyStatus)){setFormError('Chọn kết quả mua hàng của lần chăm sóc này.');return;}
+    if(data.buyStatus==='Chưa mua'&&!reasons.some(reason=>reason.id===data.reasonId)){setFormError('Chọn một lý do đang sử dụng. Nếu danh mục đã thay đổi, hãy tải lại danh mục lý do.');return;}
+    if(data.buyStatus==='Đã mua')data.reasonId='';
     if(!data.summary){setFormError('Nhập kết quả trao đổi.');return;}
     if(data.due&&!data.next){setFormError('Nhập việc tiếp theo cho hạn theo dõi đã chọn.');return;}
     if(data.type==='Ghé thăm'&&!capture){setFormError('Chụp ảnh tại điểm trước khi lưu lượt ghé.');return;}
@@ -388,7 +522,7 @@ $('editor').addEventListener('cancel',event=>{if(busy)event.preventDefault();});
 $('new-care').onclick=()=>openEditor('care');$('new-point').onclick=()=>openEditor('proposal');
 $('reload').onclick=load;
 $('prev').onclick=()=>{page=Math.max(0,page-1);render();};$('next').onclick=()=>{page++;render();};
-for(const id of ['customer-query','journal-query','journal-filter','proposal-filter'])$(id).addEventListener('input',()=>{page=0;render();});
+for(const id of ['customer-query','customer-status','journal-query','journal-filter','proposal-filter'])$(id).addEventListener('input',()=>{page=0;render();});
 window.addEventListener('pagehide',clearCamera);
 window.addEventListener('pageshow',event=>{if(event.persisted){sessionEnded();load();}});
 load();

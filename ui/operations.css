@@ -670,3 +670,34 @@ dialog form { margin: 0; min-width: 0; padding: 0 1.4rem; }
  .proposal-content dl { grid-template-columns: minmax(0,1fr); gap: .12rem; }
  .proposal-content dd:not(:last-child) { margin-bottom: .45rem; }
 }
+
+.cm-panel { min-width: 0; }
+.cm-panel h2 { margin: 0; }
+.cm-controls { display: flex; align-items: end; gap: .7rem; flex-wrap: wrap; margin: 1rem 0; }
+.cm-controls label { display: grid; gap: .22rem; min-width: 0; font-size: .92rem; color: var(--ink); font-weight: 600; }
+.cm-controls input, .cm-controls select { width: 100%; max-width: 18rem; }
+.cm-controls input, .cm-controls select, .cm-controls button { min-height: 44px; }
+.cm-results { margin-top: .95rem; }
+.cm-count, .cm-preview > p { margin: .5rem 0 .85rem; color: var(--muted); }
+.cm-count, .cm-table .table th, .cm-table .table td { font-size: .92rem; }
+.cm-table .table td { white-space: normal; overflow-wrap: anywhere; vertical-align: middle; }
+.cm-table .table td small { display: block; color: var(--muted); font-size: .85rem; }
+.cm-table .table button { padding: .45rem .55rem; line-height: 1.35; min-height: 44px; }
+.cm-caption { position: absolute; height: 1px; width: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.cm-status { white-space: nowrap; }
+.cm-late { font-weight: 700; color: #903d28; }
+.cm-message, .cm-issues { padding: .65rem .8rem; background: #fff1e9; color: #813d28; border-inline-start: 3px solid #ae6546; }
+.cm-issues ul { margin: .5rem 0 0; padding-inline-start: 1.2rem; max-height: 14rem; overflow: auto; }
+.cm-preview { min-width: 0; }
+.cm-preview .table { min-width: 29rem; }
+.cm-panel .cm-table .table { min-width: 28rem; }
+.cm-panel .cm-table:has(th:nth-child(6)) .table { min-width: 36rem; }
+.cm-panel .cm-table:has(th:nth-child(8)) .table { min-width: 48rem; }
+.cm-panel .cm-results:has(th:nth-child(8)) td:nth-child(3) { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.cm-panel .cm-results:has(th:nth-child(8)) th:nth-child(3) { text-align: right; }
+.cm-panel .cm-controls + .cm-results .cm-table { max-height: min(60vh,35rem); }
+@media(max-width:600px) {
+  .cm-controls label { flex: 1 1 12rem; }
+  .cm-controls label :is(select,input) { max-width: none; }
+  .cm-panel .tools > .actions { width: 100%; justify-content: start; }
+}
