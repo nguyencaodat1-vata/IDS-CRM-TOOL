@@ -7,15 +7,32 @@
 <title>IDS · Không gian Sale</title>
 <style>
 :root{color-scheme:light;--ink:#183a38;--green:#075952;--muted:#4a6561;--border:#ccdad5;--base:#f3f7f4;--white:#fff;font:100%/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--base)}
-*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}.frame{width:min(72rem,calc(100% - 3rem));margin:auto}
+*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}.frame{width:min(74rem,calc(100% - 3rem));margin:auto}
 a{color:var(--green)}button,input,select,textarea{font:inherit;color:inherit}
 button,.button{cursor:pointer;min-height:2.75rem;padding:.48rem .9rem;border-radius:.55rem;background:white;border:1px solid #a7beb6;font-weight:600}
 button:hover,.button:hover{background:#eaf2ee}button:disabled{opacity:.5;cursor:default}
 .primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover{background:#094b45}
-:focus-visible{outline:3px solid #a06d13;outline-offset:3px}.bar{background:#103c37;color:#fff}
-.bar>.frame{display:flex;align-items:center;min-height:4rem;gap:1rem;flex-wrap:wrap;padding:.45rem 0}.brand{font-size:1.4rem;letter-spacing:.02em;font-weight:800;color:inherit;text-decoration:none}
-.account{display:flex;align-items:center;gap:.85rem;flex-wrap:wrap;margin-left:auto}.bar a{color:white}.bar form{margin:0}.bar button{background:transparent;color:white;border-color:#71928b;min-height:2.55rem}
-.identity{font-size:.9rem;overflow-wrap:anywhere;color:#e0eee9}main{padding:1.55rem 0 3rem}.titlebar,.section-head,.row,.actions{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+:focus-visible{outline:3px solid #a06d13;outline-offset:3px}
+.bar{background:#103b35;color:#fff;border-bottom:3px solid #7eba9c}
+.bar>.frame{display:flex;align-items:center;min-height:4.25rem;gap:.9rem;flex-wrap:wrap;padding:.45rem 0}
+.brand{font-size:2rem;font-style:italic;letter-spacing:-.06em;font-weight:850;color:#fff;text-decoration:none;line-height:1}
+.brand-block{border-left:1px solid #638581;padding-left:.85rem;display:grid;line-height:1.25}
+.brandline{font-size:.76rem;color:#b9d8ce;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.brandname{font-size:.92rem;color:#fff;font-weight:650}
+.portal-link{margin-left:auto;color:#fff;text-decoration:none;border:1px solid #71968c;border-radius:.45rem;padding:.55rem .75rem;font-size:.9rem;font-weight:600}
+.portal-link:hover{background:#174c43}
+.session-menu{position:relative;margin-left:auto}
+.portal-link:not([hidden])+.session-menu{margin-left:0}
+.session-menu summary{list-style:none;cursor:pointer;color:#fff;padding:.55rem .8rem;font-size:.94rem;font-weight:600;border:1px solid #71968c;border-radius:.45rem;user-select:none}
+.session-menu summary::-webkit-details-marker{display:none}
+.session-menu summary::before{content:"▾ ";font-size:.8rem}
+.session-panel{position:absolute;z-index:15;inset-inline-end:0;inset-block-start:calc(100% + .4rem);width:min(17.5rem,88vw);padding:1rem;background:#fff;color:#163c33;border:1px solid #aec8bd;border-radius:.6rem;box-shadow:0 .55rem 1.5rem #14362929}
+.session-panel strong,.session-panel span,.session-panel a{display:block;overflow-wrap:anywhere}
+.session-panel span{font-size:.88rem;color:var(--muted);margin:.2rem 0 .55rem}
+.session-panel a{color:#075747;padding:.5rem 0;text-decoration:underline;text-underline-offset:3px;font-weight:600;font-size:.93rem}
+.session-panel form{margin:0}
+.session-panel button{width:100%;margin-top:.45rem;color:var(--green);background:#fff;border-color:#a7beb6}
+main{padding:1.55rem 0 3rem}.titlebar,.section-head,.row,.actions{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(1.75rem,4vw,2.4rem);line-height:1.15;letter-spacing:-.035em}h2{font-size:1.35rem}h3{font-size:1.06rem}.muted,small{color:var(--muted)}small{font-size:.89rem}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:1.25rem 0}
 .stat,.panel,.dialog{border:1px solid var(--border);border-radius:.8rem;background:var(--white)}.stat{padding:.85rem 1rem}.stat strong{display:block;font-size:1.4rem}
 .tabs{display:flex;gap:.3rem;flex-wrap:wrap;margin:1rem 0 .7rem}.tabs button{border-color:transparent;background:transparent;color:var(--muted)}.tabs [aria-pressed="true"]{color:var(--green);background:#dcebe4;border-color:#bed3c8}
@@ -31,7 +48,7 @@ dialog{color:inherit;border:1px solid var(--border);border-radius:1rem;width:min
 dl{display:grid;grid-template-columns:minmax(6rem,.65fr) 1fr;gap:.35rem .75rem;margin:.65rem 0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}.customer-detail h3{margin-top:1rem}
 .camera{padding:.85rem;border:1px dashed #91afa1;border-radius:.6rem}.camera p{font-size:.92rem;margin:.2rem 0 .55rem}.camera video,.camera img{display:block;max-width:100%;max-height:13rem;border-radius:.4rem;margin-bottom:.55rem}
 #reload{margin-bottom:.6rem}.skip{position:absolute;left:-999rem}.skip:focus{left:1rem;top:.5rem;padding:.3rem;background:white;z-index:4}
-@media(max-width:43rem){.frame{width:calc(100% - 1.45rem)}.bar>.frame{gap:.55rem}.identity{flex-basis:100%}.account{row-gap:.25rem;justify-content:flex-end}.account .identity{text-align:right}.stats{gap:.42rem}.stat{padding:.6rem .55rem}.stat span{font-size:.9rem}.titlebar .actions{width:100%;justify-content:flex-start}.grid{grid-template-columns:1fr}.tabs{gap:0}.tabs button{padding:.4rem .55rem}.bar button{padding:.35rem .55rem}.item{padding:.7rem}.section-head{align-items:start}}
+@media(max-width:43rem){.frame{width:calc(100% - 1.45rem)}.bar>.frame{gap:.55rem}.stats{gap:.42rem}.stat{padding:.6rem .55rem}.stat span{font-size:.9rem}.titlebar .actions{width:100%;justify-content:flex-start}.grid{grid-template-columns:1fr}.tabs{gap:0}.tabs button{padding:.4rem .55rem}.item{padding:.7rem}.section-head{align-items:start}.brand-block{display:none}}
 .scope{display:grid;grid-template-columns:auto minmax(12rem,23rem) auto;align-items:center;gap:.5rem 1rem;margin:1rem 0;padding:1rem;border:1px solid #a8c8b9;border-inline-start:4px solid var(--green);background:#eaf4ee;border-radius:.6rem}.scope p{grid-row:2;grid-column:1/-1;font-size:.94rem}.scope a{grid-column:3;grid-row:1;justify-self:end}.gallery{display:flex;flex-wrap:wrap;gap:.5rem}.gallery img{width:6rem;height:4.2rem;border-radius:.35rem;object-fit:cover}.gallery:not(:empty){margin:.55rem 0}.gallery .photo{margin:0}.decision{padding:.3rem .6rem;border-inline-start:3px solid var(--border);font-size:.93rem}.scope[hidden]{display:none!important}
 @media(max-width:42rem){.scope{grid-template-columns:minmax(0,1fr) auto}.scope label{grid-column:1}.scope select{grid-row:2;grid-column:1/-1}.scope p{grid-row:3}.scope a{grid-column:2}}
 .buy-outcome{min-width:0;margin:0;padding:.8rem 1rem;border:1px solid var(--border);border-radius:.6rem}.buy-outcome legend{font-weight:700;padding:0 .25rem}.outcome-choices{display:flex;gap:.55rem;flex-wrap:wrap}.outcome-choices label{display:flex;align-items:center;gap:.5rem;padding:.5rem .8rem;border:1px solid #b3c8c0;border-radius:.5rem;cursor:pointer;font-size:1rem}.outcome-choices label:has(:checked){background:#e4f1eb;border-color:#137060}.outcome-choices input{width:1.1rem;height:1.1rem;min-height:0;margin:0;accent-color:var(--green)}.reason-field{margin-top:.8rem}.reason-field small{display:block}.reason-field .link{margin-top:.15rem}
@@ -40,10 +57,26 @@ dl{display:grid;grid-template-columns:minmax(6rem,.65fr) 1fr;gap:.35rem .75rem;m
 </head>
 <body>
 <a href="#main" class="skip">Đến nội dung chính</a>
-<header class="bar"><div class="frame"><a href="/login" class="brand">IDS</a><div class="account"><span id="identity" class="identity"></span><a href="/login">Tài khoản</a><form method="post" action="/signout-with-chatgpt?return_to=/login" target="_top"><button>Đăng xuất</button></form></div></div></header>
+<header class="bar"><div class="frame">
+  <a href="/login" class="brand" id="brandHome">IDS</a>
+  <div class="brand-block"><span class="brandline">Quản lý bán hàng</span><span class="brandname" id="brandName">Không gian Sale</span></div>
+  <a class="portal-link" id="accountsLink" href="/accounts" hidden>Tài khoản nhân sự</a>
+  <details class="session-menu">
+    <summary>Tài khoản</summary>
+    <div class="session-panel">
+      <strong id="sessionRole">Sale</strong>
+      <span id="identity"></span>
+      <a id="workLink" href="/director" hidden>Báo cáo điều hành</a>
+      <a id="navAdmin" href="/admin" hidden>Không gian Sale Admin</a>
+      <a id="mySpaceLink" href="/login">Không gian của tôi</a>
+      <button type="button" id="changePwdBtn" hidden>Đổi mật khẩu</button>
+      <form id="logoutForm" method="post" action="/api/auth/logout" target="_top"><button type="submit">Đăng xuất</button></form>
+    </div>
+  </details>
+</div></header>
 <main id="main" class="frame" tabindex="-1">
 <div class="titlebar"><h1>Không gian Sale</h1><div class="actions"><button type="button" id="new-point" disabled>Đề xuất mở điểm</button><button type="button" class="primary" id="new-care" disabled>Ghi hoạt động</button></div></div>
-<section id="rep-scope" class="scope" hidden><label for="scope-rep">Mã Sale đang thao tác</label><select id="scope-rep" aria-describedby="rep-explain"></select><p id="rep-explain">Các hoạt động và đề xuất tạo tại đây sẽ được ghi cho mã Sale đang chọn.</p><a href="/accounts">Về Admin Root</a></section>
+<section id="rep-scope" class="scope" hidden><label for="scope-rep">Mã Sale đang thao tác</label><select id="scope-rep" aria-describedby="rep-explain"></select><p id="rep-explain">Các hoạt động và đề xuất tạo tại đây sẽ được ghi cho mã Sale đang chọn.</p><a id="backRootLink" href="/accounts">Về Admin Root</a></section>
 <p id="notice" class="status" role="status">Đang tải dữ liệu của bạn…</p><button id="reload" type="button" hidden>Tải lại dữ liệu</button>
 <div id="workspace" hidden>
 <div class="stats"><div class="stat"><span>Khách phụ trách</span><strong id="n-clients"></strong></div><div class="stat"><span>Lượt ghé có ảnh</span><strong id="n-visits"></strong></div><div class="stat"><span>Việc cần theo dõi</span><strong id="n-tasks"></strong></div></div>
@@ -58,8 +91,34 @@ dl{display:grid;grid-template-columns:minmax(6rem,.65fr) 1fr;gap:.35rem .75rem;m
 <dialog id="editor" aria-labelledby="editor-title"><div class="dialog-head row"><h2 id="editor-title"></h2><button type="button" data-close="editor">Đóng</button></div><div class="dialog-body"><form id="edit-form"><div class="grid" id="fields"></div><p id="form-error" role="alert" class="error"></p><div class="form-footer"><button type="button" data-close="editor">Hủy</button><button type="submit" class="primary" id="save">Lưu</button></div></form></div></dialog>
 <script>
 'use strict';
+(() => {
+ if (document.documentElement.dataset.demo) return;
+ const nativeFetch = window.fetch.bind(window);
+ const p = new URLSearchParams(location.search);
+ if (p.has('api')) {
+  const v = (p.get('api') || '').trim().replace(/\/$/, '');
+  try { if (!v || v === 'reset') localStorage.removeItem('ids-crm-api-origin'); else if (/^https?:\/\//i.test(v)) localStorage.setItem('ids-crm-api-origin', v); } catch {}
+ }
+ let apiOrigin = '';
+ try { apiOrigin = localStorage.getItem('ids-crm-api-origin') || ''; } catch {}
+ window.idsApiUrl = path => (apiOrigin && path.startsWith('/')) ? apiOrigin + path : path;
+ if (apiOrigin && apiOrigin !== location.origin) {
+  window.fetch = (input, init = {}) => {
+   const raw = typeof input === 'string' ? input : input.url;
+   const u = new URL(raw, location.href);
+   if (u.origin === location.origin && (u.pathname.startsWith('/api/') || u.pathname.startsWith('/templates/'))) {
+    const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+    try { const t = sessionStorage.getItem('ids-crm-auth-token'); if (t && !headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + t); } catch {}
+    return nativeFetch(apiOrigin + u.pathname + u.search, { ...init, headers, mode: 'cors' });
+   }
+   return nativeFetch(input, init);
+  };
+ }
+})();
 /* IDS_PROPOSAL_PHOTOS */
 const $ = id => document.getElementById(id);
+const mediaUrl = p => typeof window.demoMediaUrl === 'function' ? window.demoMediaUrl(p) : (typeof window.idsApiUrl === 'function' ? window.idsApiUrl(p) : p);
+const cleanEmail = e => (e && !/@(example\.invalid|ids\.local)$/i.test(e)) ? e : '';
 const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const folded = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
 const includesQuery = (parts, query) => folded(parts.join(' ')).includes(folded(query));
@@ -105,7 +164,9 @@ async function request(path,options={}) {
   try { response=await fetch(path,{...options,cache:'no-store',credentials:'same-origin'}); }
   catch { throw Error('Chưa kết nối được máy chủ. Vui lòng thử lại.'); }
   if(response.status===401||(response.status===403&&path.startsWith('/api/state'))) {
-    sessionEnded();location.replace('/login');throw Error('Phiên làm việc hoặc quyền truy cập đã thay đổi.');
+    sessionEnded();
+    if(!document.documentElement.dataset.demo)location.replace('/login');
+    throw Error('Phiên làm việc hoặc quyền truy cập đã thay đổi.');
   }
   let result;
   try { result=await response.json(); } catch { throw Error('Không đọc được dữ liệu. Vui lòng kiểm tra tài khoản rồi thử lại.'); }
@@ -123,12 +184,32 @@ async function load() {
     if(selectedRep)query.set('rep',selectedRep);
     const state=await request('/api/state?'+query);
     if(ticket!==latestLoad)return;
-    if(!['sale','root'].includes(state.role)){sessionEnded();location.replace('/login');return;}
-    session={email:state.email,rep:state.rep,username:state.username,role:state.role,fullName:state.fullName};
+    if(!['sale','root'].includes(state.role)){
+      sessionEnded();
+      if(!document.documentElement.dataset.demo)location.replace('/login');
+      return;
+    }
+    session={email:state.email,rep:state.rep,username:state.username,role:state.role,fullName:state.fullName,authSource:state.authSource||''};
     selectedRep=state.rep||'';
     customers=new Map(state.directory.map(row=>[String(row[0]),row]));
     rows=state.rows;
-    if(session.role==='root'){
+    const isRoot=session.role==='root';
+    const isDemo=Boolean(document.documentElement.dataset.demo);
+    $('sessionRole').textContent=isRoot?'Admin Root':'Sale';
+    $('brandName').textContent=isRoot?'Không gian Sale · Admin Root':'Không gian Sale';
+    if($('accountsLink'))$('accountsLink').hidden=!isRoot;
+    if($('workLink'))$('workLink').hidden=!isRoot;
+    if($('navAdmin'))$('navAdmin').hidden=!isRoot;
+    if($('changePwdBtn'))$('changePwdBtn').hidden=isDemo||session.authSource!=='standalone';
+    const logoutForm=$('logoutForm');
+    if(logoutForm&&!isDemo){
+      if(session.authSource==='chatgpt')logoutForm.action='/signout-with-chatgpt?return_to=%2Flogin';
+      else{
+        logoutForm.action='/api/auth/logout';
+        logoutForm.onsubmit=()=>{try{sessionStorage.removeItem('ids-crm-auth-token')}catch{}};
+      }
+    }
+    if(isRoot){
       $('scope-rep').replaceChildren(...(state.reps||[]).map(rep=>new Option(rep.code+(rep.name?' · '+rep.name:''),rep.code)));
       $('scope-rep').value=selectedRep;
       $('rep-scope').hidden=false;
@@ -136,7 +217,7 @@ async function load() {
       $('proposals-heading').textContent='Đề xuất mở điểm của '+(selectedRep||'Sale');
       document.querySelector('[data-tab="journal"]').textContent='Nhật ký Sale';
     }
-    $('identity').textContent=[session.fullName,session.username,session.role==='sale'?session.rep:'Admin Root',session.email].filter(Boolean).join(' · ');
+    $('identity').textContent=[session.fullName,session.username,session.role==='sale'&&session.rep?'Mã Sale '+session.rep:'',cleanEmail(session.email)].filter(Boolean).join(' · ');
     $('workspace').hidden=false;$('new-care').disabled=!customers.size;$('new-point').disabled=!selectedRep;
     setNotice(selectedRep?'':'Chưa có mã Sale để ghi nhận hoạt động.');render();
   } catch(error) {
@@ -150,7 +231,7 @@ $('scope-rep').addEventListener('change',event=>{
   load();
 });
 function photoPath(row,id) {
-  return '/api/proposals/'+encodeURIComponent(row.id)+'/photos/'+encodeURIComponent(id);
+  return mediaUrl('/api/proposals/'+encodeURIComponent(row.id)+'/photos/'+encodeURIComponent(id));
 }
 function proposalCard(row) {
   const d=row.data,photos=Array.isArray(d.photos)?d.photos:[];
@@ -171,7 +252,8 @@ function careCard(row,withCustomer=true) {
   const data=row.data, time=new Date(data.at);
   const name=customerName(data.code);
   const client=withCustomer ? '<button class="link" type="button" data-customer="'+escapeText(data.code)+'">'+escapeText(name)+' · '+escapeText(data.code)+'</button>' : '';
-  const photo=data.photo?'<a class="photo" href="/api/photo/'+encodeURIComponent(row.id)+'" target="_blank" rel="noopener"><img loading="lazy" alt="Mở ảnh ghé thăm tại '+escapeText(name)+'" src="/api/photo/'+encodeURIComponent(row.id)+'"></a>':'';
+  const pUrl=data.photo?mediaUrl('/api/photo/'+encodeURIComponent(row.id)):'';
+  const photo=data.photo?'<a class="photo" href="'+pUrl+'" target="_blank" rel="noopener"><img loading="lazy" alt="Mở ảnh ghé thăm tại '+escapeText(name)+'" src="'+pUrl+'"></a>':'';
   const followup=data.next?'<small>Việc tiếp theo · '+escapeText(data.next)+(data.due?' · Hạn '+escapeText(dateOnly(data.due)):'')+' · '+(data.done?'Đã xong':'Đang theo dõi')+'</small>':'';
   const outcome=data.buyStatus?'<p class="outcome-line"><b>'+escapeText(data.buyStatus)+'</b>'+(data.reasonLabel?' · '+escapeText(data.reasonLabel):'')+'</p>':'';
   return '<article class="item"><div class="row"><strong>'+escapeText(data.type)+'</strong><small>'+escapeText(Number.isNaN(time.valueOf())?'':dateFormat.format(time))+'</small></div>'+client+outcome+'<p class="line">'+escapeText(data.summary)+'</p>'+followup+photo+'</article>';
@@ -263,8 +345,9 @@ function tradeData(host,data) {
       const month=months.find(row=>row.month===select.value);
       if(!month)return;
       const products=month.products||[];
-      host.querySelector('[data-products]').innerHTML='<p>Tổng sản lượng tháng '+escapeText(monthText(month.month))+' · <strong>'+escapeText(quantity(month.liters,' L'))+'</strong></p>'+
-        '<table class="trade-table"><thead><tr><th scope="col">Sản phẩm / SKU</th><th scope="col">Số lít</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+escapeText(p.product||p.sku)+(p.product&&p.sku?'<span class="sku">'+escapeText(p.sku)+'</span>':'')+'</td><td>'+escapeText(quantity(p.liters,' L'))+'</td></tr>').join('')+'</tbody></table>';
+      const hasParts=products.some(p=>(p.parts||0)>0);
+      host.querySelector('[data-products]').innerHTML='<p>Tổng sản lượng tháng '+escapeText(monthText(month.month))+' · <strong>'+escapeText(quantity(month.liters,' L'))+'</strong>'+(month.parts?' · <strong>'+escapeText(quantity(month.parts,' chiếc phụ tùng'))+'</strong>':'')+'</p>'+
+        '<table class="trade-table"><thead><tr><th scope="col">Sản phẩm / SKU</th>'+(hasParts?'<th scope="col">Phụ tùng</th>':'')+'<th scope="col">Số lít</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+escapeText(p.product||p.sku)+(p.product&&p.sku?'<span class="sku">'+escapeText(p.sku)+'</span>':'')+'</td>'+(hasParts?'<td>'+escapeText(quantity(p.parts||0,' chiếc'))+'</td>':'')+'<td>'+escapeText(quantity(p.liters,' L'))+'</td></tr>').join('')+'</tbody></table>';
     };
     select.onchange=update;update();
   }
@@ -406,6 +489,17 @@ function bindImages(limit) {
     }
   };
 }
+function openPasswordDialog() {
+  if(!session||busy)return;
+  if($('detail').open)$('detail').close();
+  editing={kind:'password'};
+  $('editor-title').textContent='Đổi mật khẩu đăng nhập';
+  $('fields').innerHTML='<label class="wide">Mật khẩu hiện tại<input name="currentPassword" type="password" required minlength="1" maxlength="128" autocomplete="current-password"></label>'+
+    '<label class="wide">Mật khẩu mới (ít nhất 8 ký tự)<input name="newPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>'+
+    '<label class="wide">Nhập lại mật khẩu mới<input name="confirmPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>';
+  setFormError('');$('save').textContent='Cập nhật mật khẩu';
+  $('editor').showModal();
+}
 function openAppend(id) {
   const row=rows.find(row=>row.kind==='proposal'&&row.id===id);
   if(busy||!row||row.data.status!=='Chờ xem xét')return;
@@ -462,6 +556,18 @@ function openEditor(kind,code='') {
 $('edit-form').onsubmit=async event=>{
   event.preventDefault();if(!session||!editing||busy)return;
   const form=event.currentTarget;
+  if(editing.kind==='password'){
+    const cp=form.elements.currentPassword.value, np=form.elements.newPassword.value, cf=form.elements.confirmPassword.value;
+    if(np!==cf){setFormError('Mật khẩu nhập lại chưa khớp.');return;}
+    busy=true;$('save').disabled=true;setFormError('');
+    try{
+      const res=await request('/api/auth/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentPassword:cp,newPassword:np})});
+      if(res.token){try{sessionStorage.setItem('ids-crm-auth-token',res.token)}catch{}}
+      $('editor').close();setNotice('Đã cập nhật mật khẩu đăng nhập.');
+    }catch(err){setFormError(err.message);}
+    finally{busy=false;$('save').disabled=false;}
+    return;
+  }
   const data=Object.fromEntries(new FormData(form));
   for(const key of Object.keys(data))data[key]=data[key].trim();
   data.rep=session.rep;
@@ -513,6 +619,7 @@ $('edit-form').onsubmit=async event=>{
 };
 document.addEventListener('click',event=>{
   const target=event.target.closest('button');if(!target)return;
+  if(target.id==='changePwdBtn'){openPasswordDialog();return;}
   if(target.dataset.close){if(!busy)$(target.dataset.close).close();return;}
   if(target.dataset.tab){tab=target.dataset.tab;page=0;render();return;}
   if(target.dataset.addPhoto)openAppend(target.dataset.addPhoto);
