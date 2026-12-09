@@ -54,7 +54,7 @@ async function showAccount(){
   const session=await res.json();
   if(!session.authenticated)return;
   byId('session-tools').hidden=false;
-  byId('identity').textContent=session.email;
+  byId('identity').textContent=[session.fullName,session.email].filter(Boolean).join(' · ');
   byId('account').hidden=false;
   const role=session.role;
   const roleText=roles[role];

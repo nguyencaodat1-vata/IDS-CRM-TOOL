@@ -2,6 +2,10 @@
 
 Website theo dõi hoạt động chăm sóc khách hàng, lịch sử mua hàng, công nợ và đề xuất mở điểm của IDS. Bản mã nguồn công khai khởi tạo với danh mục khách hàng trống.
 
+[**Trang truy cập công khai trên GitHub Pages**](https://nguyencaodat1-vata.github.io/IDS-CRM-TOOL/) · [**Mở website IDS CRM**](https://ids-dashboard-bod.nguyencaodat1.chatgpt.site/login) · [**Quản lý họ và tên**](https://ids-dashboard-bod.nguyencaodat1.chatgpt.site/accounts)
+
+Đăng nhập bằng tài khoản ChatGPT đã được cấp quyền truy cập website IDS. Trong **Tài khoản nhân sự**, chọn **Sửa họ và tên** ở dòng `adminroot`, nhập họ tên rồi chọn **Lưu thay đổi**. Để cập nhật tên nhân viên, chọn **Chỉnh sửa** ở dòng tài khoản tương ứng.
+
 ## Tài khoản và quyền
 
 | Vai trò | Tên tài khoản | Công việc |

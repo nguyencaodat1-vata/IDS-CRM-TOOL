@@ -280,7 +280,7 @@ function syncWorkspaceNavigation(state){
  const roleName=names[state.role]||'';
  const root=state.role==='root';
  $('sessionRole').textContent=roleName;
- $('sessionEmail').textContent=[state.username,state.email].filter(Boolean).join(' · ');
+ $('sessionEmail').textContent=[state.fullName,state.username,state.email].filter(Boolean).join(' · ');
  $('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':roleName;
  $('rootSaleLink').hidden=!root;
  $('accountsLink').hidden=!root;

@@ -124,7 +124,7 @@ async function load() {
     const state=await request('/api/state?'+query);
     if(ticket!==latestLoad)return;
     if(!['sale','root'].includes(state.role)){sessionEnded();location.replace('/login');return;}
-    session={email:state.email,rep:state.rep,username:state.username,role:state.role};
+    session={email:state.email,rep:state.rep,username:state.username,role:state.role,fullName:state.fullName};
     selectedRep=state.rep||'';
     customers=new Map(state.directory.map(row=>[String(row[0]),row]));
     rows=state.rows;
@@ -136,7 +136,7 @@ async function load() {
       $('proposals-heading').textContent='Đề xuất mở điểm của '+(selectedRep||'Sale');
       document.querySelector('[data-tab="journal"]').textContent='Nhật ký Sale';
     }
-    $('identity').textContent=[session.username,session.role==='sale'?session.rep:'Admin Root',session.email].filter(Boolean).join(' · ');
+    $('identity').textContent=[session.fullName,session.username,session.role==='sale'?session.rep:'Admin Root',session.email].filter(Boolean).join(' · ');
     $('workspace').hidden=false;$('new-care').disabled=!customers.size;$('new-point').disabled=!selectedRep;
     setNotice(selectedRep?'':'Chưa có mã Sale để ghi nhận hoạt động.');render();
   } catch(error) {

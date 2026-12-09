@@ -7,8 +7,8 @@ const formerOwnerUsername = 'admin01';
 type AssignedRole = typeof assignableRoles[number];
 export type Role = AssignedRole | 'root';
 type Identity = { id: string; email: string };
-export type Session = { username: string; authenticated: boolean; role: Role | null; email: string; rep: string };
-type Grant = { role: string; rep: string; active: boolean; userId?: string };
+export type Session = { username: string; fullName: string; authenticated: boolean; role: Role | null; email: string; rep: string };
+type Grant = { role: string; rep: string; active: boolean; userId?: string; fullName?: string };
 type GrantRow = { id: string; data: string; version: number };
 type CrmRow = { id: string; kind: string; data: Record<string, any>; version: number };
 
@@ -17,7 +17,9 @@ export class AccessError extends Error {
 }
 const conflict = () => new AccessError(409, 'Quyền đã thay đổi hoặc mã Sale đang được sử dụng. Hãy tải lại danh sách tài khoản.');
 const changes = (result: D1Result) => result.meta.changes === 1;
+const fullNameSchema = z.string().trim().min(1).max(120).regex(/^[^\u0000-\u001f\u007f]+$/u);
 const accountInput = z.object({
+  fullName: fullNameSchema.optional(),
   email: z.string().trim().toLowerCase().email().max(254),
   role: assignedRoleSchema,
   rep: z.string().trim().max(40),
@@ -42,9 +44,15 @@ function requireRoot(actor: Session) {
   if (actor.role !== 'root') throw new AccessError(403,'Chỉ Admin Root được quản lý tài khoản.');
 }
 
-function presentation(row: GrantRow) {
+function displayName(grant: Grant, sales: Record<string,string>): string {
+  if (grant.fullName) return grant.fullName;
+  const repName = grant.role === 'sale' && Object.hasOwn(sales, grant.rep) ? sales[grant.rep] : '';
+  return repName === grant.rep ? '' : repName;
+}
+
+function presentation(row: GrantRow, sales: Record<string,string>) {
   const grant: Grant = JSON.parse(row.data);
-  return { email: row.id, role: assignedRole(grant.role), rep: grant.rep, active: grant.active,
+  return { email: row.id, fullName: displayName(grant, sales), role: assignedRole(grant.role), rep: grant.rep, active: grant.active,
     bound: Boolean(grant.userId), version: row.version };
 }
 
@@ -78,9 +86,9 @@ async function migrateRoles(db: D1Database) {
   await db.batch(batch);
 }
 
-export async function resolveSession(req: Request, db: D1Database, ownerEmail: string): Promise<Session> {
+export async function resolveSession(req: Request, db: D1Database, ownerEmail: string, sales: Record<string,string> = {}): Promise<Session> {
   const user = identity(req);
-  const session: Session = {username:'',authenticated: Boolean(user), email: user?.email ?? '', role: null, rep: ''};
+  const session: Session = {username:'',fullName:'',authenticated: Boolean(user), email: user?.email ?? '', role: null, rep: ''};
   if (!user) return session;
   await migrateRoles(db);
 
@@ -96,12 +104,12 @@ export async function resolveSession(req: Request, db: D1Database, ownerEmail: s
       bootstrap = await readOwner();
     }
     if (bootstrap?.userId === user.id) {
-      const named = await db.prepare("SELECT json_extract(data,'$.userId') AS userId FROM crm_records WHERE kind='role_named' AND id=?").bind(rootUsername).first<{userId:string|null}>();
+      const named = await db.prepare("SELECT json_extract(data,'$.userId') AS userId, json_extract(data,'$.fullName') AS fullName FROM crm_records WHERE kind='role_named' AND id=?").bind(rootUsername).first<{userId:string|null;fullName:string|null}>();
       if (named && named.userId !== user.id) {
         await db.prepare("UPDATE crm_records SET data=json_set(data,'$.userId',?),version=version+1 WHERE kind='role_named' AND id=? AND COALESCE(json_extract(data,'$.userId'),'')<>?")
           .bind(user.id,rootUsername,user.id).run();
       }
-      return {...session,username:rootUsername,role:'root'};
+      return {...session,username:rootUsername,fullName:named?.fullName || '',role:'root'};
     }
     if (user.email === ownerEmail) return session;
   }
@@ -111,7 +119,7 @@ export async function resolveSession(req: Request, db: D1Database, ownerEmail: s
   if (named) {
     const grant: Grant = JSON.parse(named.data);
     const role = grant.active ? assignedRole(grant.role) : null;
-    return {...session,username:named.id,role,rep:role === 'sale' ? grant.rep : ''};
+    return {...session,username:named.id,fullName:role ? displayName(grant, sales) : '',role,rep:role === 'sale' ? grant.rep : ''};
   }
   const bound = await db.prepare("SELECT id,data,version FROM crm_records WHERE kind='role_grant' AND json_extract(data,'$.userId')=? LIMIT 1")
     .bind(user.id).first<GrantRow>();
@@ -132,17 +140,19 @@ export async function resolveSession(req: Request, db: D1Database, ownerEmail: s
     if (!grant.active || grant.userId !== user.id) return session;
   }
   const role = assignedRole(grant.role);
-  return {...session, role, rep:role === 'sale' ? grant.rep : ''};
+  return {...session, fullName:displayName(grant, sales), role, rep:role === 'sale' ? grant.rep : ''};
 }
 
 export async function listAccounts(db: D1Database, ownerEmail:string, sales:Record<string,string>) {
   const {results} = await db.prepare("SELECT id,data,version FROM crm_records WHERE kind='role_grant' ORDER BY id").all<GrantRow>();
-  const bootstrap = ownerEmail ? await db.prepare("SELECT 1 AS bound FROM crm_records WHERE kind='role_owner' AND id=?").bind(ownerEmail).first() : null;
-  const accounts = results.map(presentation);
+  const root = ownerEmail ? await db.prepare(`SELECT json_extract(data,'$.fullName') AS fullName,
+    EXISTS (SELECT 1 FROM crm_records WHERE kind='role_owner' AND id=?) AS bound
+    FROM crm_records WHERE kind='role_named' AND id=?`).bind(ownerEmail,rootUsername).first<{fullName:string|null;bound:number}>() : null;
+  const accounts = results.map(row => presentation(row, sales));
   const {results: dynamic} = await db.prepare("SELECT DISTINCT json_extract(data,'$.rep') AS rep FROM crm_records WHERE kind='customer'").all<{rep:string}>();
   const codes = new Set([...Object.keys(sales),...dynamic.map(item=>item.rep),...accounts.map(item=>item.rep)].filter(Boolean));
   return {accounts:[
-    ...(ownerEmail ? [{email:ownerEmail,role:'root',rep:'',active:true,bound:Boolean(bootstrap),version:0,bootstrap:true}] : []),
+    ...(ownerEmail ? [{email:ownerEmail,fullName:root?.fullName || '',role:'root',rep:'',active:true,bound:Boolean(root?.bound),version:0,bootstrap:true}] : []),
     ...accounts
   ],reps:[...codes].sort().map(code=>({code,name:sales[code] || code}))};
 }
@@ -158,7 +168,7 @@ export async function saveAccount(req: Request, db: D1Database, actor: Session, 
   if (input.role === 'sale' && !validRep(rep)) throw new AccessError(400,'Mã Sale không hợp lệ.');
   const named = await db.prepare("SELECT 1 FROM crm_records WHERE kind='role_named' AND json_extract(data,'$.boundEmail')=? LIMIT 1").bind(input.email).first();
   if (named) throw new AccessError(409,'Danh tính này đã liên kết với một tên tài khoản CRM.');
-  const data = JSON.stringify({role:input.role,rep,active:input.active});
+  const data = JSON.stringify({role:input.role,rep,active:input.active,fullName:input.fullName});
   const uniqueRep = otherActiveRep('role_grant');
   const checkRep = input.active && input.role === 'sale' ? 1 : 0;
   let result;
@@ -195,7 +205,8 @@ export function saleState(base: readonly unknown[][], rows: CrmRow[], rep: strin
 
 const usernameSchema = z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9_-]{2,39}$/);
 const namedAction = z.discriminatedUnion('action', [
-  z.object({action:z.literal('save'),username:usernameSchema,version:z.number().int().min(0),role:assignedRoleSchema,rep:z.string().trim().max(40),active:z.boolean()}),
+  z.object({action:z.literal('save'),username:usernameSchema,fullName:fullNameSchema.optional(),version:z.number().int().min(0),role:assignedRoleSchema,rep:z.string().trim().max(40),active:z.boolean()}),
+  z.object({action:z.literal('rename'),username:usernameSchema,version:z.number().int().positive(),fullName:fullNameSchema}).strict(),
   z.object({action:z.literal('issue'),username:usernameSchema,version:z.number().int().positive()}),
   z.object({action:z.literal('reset'),username:usernameSchema,version:z.number().int().positive()})
 ]);
@@ -233,16 +244,16 @@ export async function ensureUsernames(db: D1Database, sales:Record<string,string
       THEN 'true' ELSE 'false' END)),1`).bind(d.username,d.role,d.rep,d.rep,d.role,d.username,d.rep)));
 }
 
-function showNamed(row: GrantRow) {
+function showNamed(row: GrantRow, sales:Record<string,string>) {
   const d: NamedGrant=JSON.parse(row.data);
   const bootstrap = row.id === rootUsername;
-  return {username:row.id,role:bootstrap ? 'root' : assignedRole(d.role),rep:d.rep,active:d.active,bound:!!d.userId,
+  return {username:row.id,fullName:displayName(d, sales),role:bootstrap ? 'root' : assignedRole(d.role),rep:d.rep,active:d.active,bound:!!d.userId,
     version:row.version,bootstrap,expiresAt:d.expiresAt ?? null};
 }
 
 export async function listUsernames(db:D1Database,sales:Record<string,string>) {
   const {results} = await db.prepare("SELECT id,data,version FROM crm_records WHERE kind='role_named' ORDER BY id").all<GrantRow>();
-  const accounts = results.map(showNamed);
+  const accounts = results.map(row => showNamed(row, sales));
   const {results:customerReps} = await db.prepare("SELECT DISTINCT json_extract(data,'$.rep') AS rep FROM crm_records WHERE kind='customer'").all<{rep:string}>();
   const codes = new Set([...Object.keys(sales),...customerReps.map(r=>r.rep),...accounts.map(r=>r.rep)].filter(Boolean));
   return {accounts,reps:[...codes].sort().map(code=>({code,name:sales[code] || code}))};
@@ -260,6 +271,13 @@ function newCode() {
 export async function editUsername(req:Request,db:D1Database,actor:Session,validRep:(v:string)=>boolean) {
   requireRoot(actor);
   const input = namedAction.parse(await req.json());
+  // The owner's profile is editable independently of its protected grant and identity.
+  if (input.action === 'rename') {
+    const changed = await db.prepare(`UPDATE crm_records SET data=json_set(data,'$.fullName',?),version=version+1
+      WHERE kind='role_named' AND id=? AND version=?`).bind(input.fullName,input.username,input.version).run();
+    if (!changes(changed)) throw new AccessError(409,'Tài khoản đã thay đổi. Hãy tải lại danh sách trước khi lưu họ và tên.');
+    return {ok:true};
+  }
   if ([rootUsername,formerOwnerUsername,actor.username].includes(input.username)) throw new AccessError(403,'Tên tài khoản này được dành cho chủ hệ thống.');
   const user = identity(req)!;
   if (input.action === 'issue') {
@@ -280,7 +298,7 @@ export async function editUsername(req:Request,db:D1Database,actor:Session,valid
   }
   const rep = input.role==='sale' ? input.rep : '';
   if (input.role==='sale' && !validRep(rep)) throw new AccessError(400,'Mã Sale không hợp lệ.');
-  const record=JSON.stringify({role:input.role,rep,active:input.active});
+  const record=JSON.stringify({role:input.role,rep,active:input.active,fullName:input.fullName});
   const checkRep=input.active && input.role==='sale' ? 1 : 0;
   let changed;
   if (input.version===0) {
@@ -288,9 +306,11 @@ export async function editUsername(req:Request,db:D1Database,actor:Session,valid
       .bind(input.username,record,checkRep,input.username,rep).run();
   } else {
     // A change of role, portfolio or activation status invalidates an outstanding invitation.
-    changed=await db.prepare(`UPDATE crm_records SET data=json_remove(json_patch(data,?),'$.claimDigest','$.expiresAt'),version=version+1
+    changed=await db.prepare(`UPDATE crm_records SET data=json_patch(CASE
+      WHEN json_extract(data,'$.role')=? AND json_extract(data,'$.rep')=? AND json_extract(data,'$.active')=?
+        THEN data ELSE json_remove(data,'$.claimDigest','$.expiresAt') END,?),version=version+1
       WHERE kind='role_named' AND id=? AND version=? AND COALESCE(json_extract(data,'$.userId'),'')<>? AND (?=0 OR ${otherActiveRep('role_named')})`)
-      .bind(record,input.username,input.version,user.id,checkRep,input.username,rep).run();
+      .bind(input.role,rep,Number(input.active),record,input.username,input.version,user.id,checkRep,input.username,rep).run();
   }
   if(!changes(changed)) throw conflict();
   return {ok:true};

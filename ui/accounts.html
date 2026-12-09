@@ -16,11 +16,12 @@ button:focus-visible,output:focus-visible{outline:3px solid #d59631;outline-offs
 </style></head><body>
 <a class="skip" href="#main">Đến phần quản lý tài khoản</a>
 <header><div class="head"><strong class="brand">IDS</strong><span class="name">Admin Root</span><nav class="topnav" aria-label="Tài khoản"><a href="/sale">Không gian Sale</a><a href="/director#proposals">Duyệt mở điểm</a><a href="/director">Báo cáo</a><a href="/admin">Sale Admin</a><a href="/login">Tài khoản</a><form action="/signout-with-chatgpt?return_to=%2Flogin" method="post" target="_top"><button type="submit">Đăng xuất</button></form></nav></div></header>
-<main id="main"><h1>Tài khoản nhân sự</h1><p class="lead">Tìm tên đăng nhập đã lập theo danh sách Sale, kiểm tra người phụ trách rồi cấp mã kích hoạt. Mỗi người tự liên kết tài khoản ChatGPT của mình khi vào lần đầu.</p>
+<main id="main"><h1>Tài khoản nhân sự</h1><p class="lead">Quản lý họ và tên, vai trò và mã kích hoạt của từng nhân sự. Chọn tài khoản trong danh sách để chỉnh sửa.</p>
 <div class="layout">
 <div><section class="panel" aria-labelledby="form-title"><h2 id="form-title">Thêm tên đăng nhập</h2>
 <form id="account-form"><label for="username">Tên đăng nhập IDS</label><input id="username" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ví dụ: salerep07" maxlength="40">
-<label for="role">Vai trò</label><select id="role" required><option value="">Chọn vai trò</option><option value="sale">Sale</option><option value="supervisor">Giám sát</option><option value="director">Giám đốc</option><option value="saleadmin">Sale Admin</option></select>
+<label for="fullName">Họ và tên</label><input id="fullName" name="fullName" type="text" maxlength="120" autocomplete="off">
+<label for="role">Vai trò</label><select id="role" required><option value="">Chọn vai trò</option><option value="root" hidden disabled>Admin Root</option><option value="sale">Sale</option><option value="supervisor">Giám sát</option><option value="director">Giám đốc</option><option value="saleadmin">Sale Admin</option></select>
 <div id="rep-field" hidden><label for="rep">Mã Sale phụ trách</label><input id="rep" type="text" list="rep-options" autocomplete="off" maxlength="40" aria-describedby="rep-hint"><datalist id="rep-options"></datalist><span class="field-hint" id="rep-hint">Dùng mã Sale trong hồ sơ khách hàng.</span></div>
 <div id="status-field" hidden><label for="status">Quyền truy cập</label><select id="status"><option value="active">Cho phép truy cập</option><option value="disabled">Ngừng truy cập</option></select></div>
 <div class="actions"><button id="save" class="primary" type="submit" disabled>Lưu tài khoản</button><button id="cancel" type="button" hidden>Hủy chỉnh sửa</button></div></form>
@@ -42,6 +43,7 @@ const dateText=x=>new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'
 function note(s,error=false){const out=$('feedback');out.hidden=!s;out.textContent=s;out.className=error?'message error':'message';}
 function clearCode(){$('code-panel').hidden=true;$('issued-code').textContent='';$('copy-status').textContent='';$('code-person').textContent='';$('deadline').textContent='';}
 function fields(){
+ $('role').disabled=Boolean(editing?.bootstrap);
  const sale=$('role').value==='sale';$('rep-field').hidden=!sale;$('rep').required=sale;$('rep').disabled=!sale;
  $('save').disabled=!ready||busy||loading;$('refresh').disabled=busy||loading;$('cancel').disabled=busy||loading;
 }
@@ -51,20 +53,21 @@ function resetForm(){
 }
 function edit(account){
  clearCode();editing={...account};note('');$('username').value=account.username;$('username').readOnly=true;
+ $('fullName').value=account.fullName||'';
  $('role').value=account.role;$('rep').value=account.rep||'';$('status').value=account.active?'active':'disabled';
- $('form-title').textContent='Chỉnh sửa '+account.username;$('save').textContent='Lưu thay đổi';$('status-field').hidden=false;$('cancel').hidden=false;fields();$('role').focus();
+ $('form-title').textContent='Chỉnh sửa '+account.username;$('save').textContent='Lưu thay đổi';$('status-field').hidden=Boolean(account.bootstrap);$('cancel').hidden=false;fields();$('fullName').focus();
 }
 function cell(row,cls,value){const td=document.createElement('td');td.className=cls;if(typeof value==='string')td.textContent=value;else td.append(value);row.append(td);}
 function action(title,account,fn){const btn=document.createElement('button');btn.type='button';btn.className='edit';btn.textContent=title;btn.setAttribute('aria-label',title+' cho '+account.username);btn.disabled=busy||loading||!ready;btn.addEventListener('click',()=>fn(account));return btn;}
 function needsCode(a){return a.active&&!a.bound&&!a.bootstrap;}
 function pendingCode(a){return Boolean(a.expiresAt&&Number.isFinite(Date.parse(a.expiresAt))&&Date.parse(a.expiresAt)>Date.now());}
 function renderList(){
- const term=$('search').value.trim().toLocaleLowerCase('vi');const visible=accounts.filter(a=>[a.username,a.rep,repNames.get(a.rep),roles[a.role]].some(x=>String(x||'').toLocaleLowerCase('vi').includes(term)));
+ const term=$('search').value.trim().toLocaleLowerCase('vi');const visible=accounts.filter(a=>[a.username,a.fullName,a.rep,roles[a.role]].some(x=>String(x||'').toLocaleLowerCase('vi').includes(term)));
  $('rows').replaceChildren();
  for(const a of visible){
   const tr=document.createElement('tr');const account=document.createElement('div'),name=document.createElement('strong'),sub=document.createElement('span');
   name.className='account-id';name.textContent=a.username;account.append(name);sub.className='subline';
-  if(a.bootstrap)sub.textContent='Chủ sở hữu';else if(a.rep)sub.textContent=(repNames.get(a.rep)&&repNames.get(a.rep)!==a.rep?repNames.get(a.rep)+' · ':'')+a.rep;
+  sub.textContent=[a.fullName,a.rep].filter(Boolean).join(' · ');
   if(sub.textContent)account.append(sub);
   const badge=document.createElement('span');badge.className='status';
   if(!a.active){badge.classList.add('off');badge.textContent='Đã ngừng';}
@@ -73,7 +76,7 @@ function renderList(){
   else{badge.classList.add('pill');badge.textContent=pendingCode(a)?'Đã cấp mã':a.expiresAt?'Mã hết hạn':'Chưa kích hoạt';}
   cell(tr,'email',account);cell(tr,'role',roles[a.role]||'');cell(tr,'state',badge);
   const buttons=document.createElement('div');buttons.className='row-actions';
-  if(a.bootstrap)buttons.textContent='Tài khoản chủ';
+  if(a.bootstrap)buttons.append(action('Sửa họ và tên',a,edit));
   else{
    if(needsCode(a))buttons.append(action(pendingCode(a)?'Cấp lại mã':'Cấp mã',a,issue));
    buttons.append(action('Chỉnh sửa',a,edit));
@@ -122,12 +125,22 @@ $('account-form').addEventListener('submit',async event=>{
  const username=$('username').value.trim().toLowerCase(),role=$('role').value;
  if(!/^[a-z][a-z0-9_-]{2,39}$/.test(username)){note('Tên đăng nhập cần 3–40 ký tự, bắt đầu bằng chữ cái. Có thể dùng chữ thường, số, dấu gạch dưới và gạch ngang.',true);return;}
  if(!editing&&accounts.some(a=>a.username===username)){note('Tên đăng nhập đã có. Chọn Chỉnh sửa tại đúng tài khoản.',true);return;}
- const active=!editing||$('status').value==='active';
+ const fullName=$('fullName').value.trim();
+ if(!fullName&&(editing?.bootstrap||editing?.fullName||$('fullName').value)){
+  note('Vui lòng nhập họ và tên.',true);$('fullName').focus();return;
+ }
+ const active=!editing||editing.bootstrap||$('status').value==='active';
+ const rep=role==='sale'?$('rep').value.trim():'';
+ const nameOnly=editing&&(editing.bootstrap||(role===editing.role&&rep===(editing.rep||'')&&active===editing.active));
+ if(nameOnly&&fullName===(editing.fullName||'')){note('Thông tin tài khoản chưa thay đổi.');return;}
  if(editing?.active&&!active&&!window.confirm('Ngừng quyền truy cập CRM của '+username+'?'))return;
+ const change=nameOnly?{action:'rename',username,fullName,version:editing.version}
+  :{action:'save',username,role,rep,active,version:editing?editing.version:0};
+ if(!nameOnly&&fullName&&fullName!==(editing?.fullName||''))change.fullName=fullName;
  clearCode();
  await mutate(async()=>{
-  await post({action:'save',username,role,rep:role==='sale'?$('rep').value.trim():'',active,version:editing?editing.version:0});
-  resetForm();note('Đã lưu tài khoản '+username+'.');
+  await post(change);
+  resetForm();note(nameOnly?'Đã cập nhật họ và tên cho '+username+'.':'Đã lưu tài khoản '+username+'.');
  });
 });
 $('close-code').addEventListener('click',clearCode);

@@ -99,7 +99,7 @@ async function handle(req:Request){
  const ownerEmail=(env.IDS_ADMIN_EMAIL || '').trim().toLowerCase();
  if(['/', '/login', '/api/session', '/api/usernames', '/api/activate'].includes(path)) await ensureUsernames(db(),seed.sales);
  if(req.method==='GET' && (path==='/' || path==='/login')) return html(loginPage);
- const session=await resolveSession(req,db(),ownerEmail);
+ const session=await resolveSession(req,db(),ownerEmail,seed.sales);
  const root=session.role==='root';
  const admin=root || session.role==='saleadmin';
  const canReview=root || session.role==='director' || session.role==='supervisor';
@@ -146,7 +146,7 @@ async function handle(req:Request){
  if(req.method==='GET'&&path==='/api/state'){
   const {results}=await db().prepare("SELECT * FROM crm_records WHERE kind IN ('customer','care','proposal','pco','investment') ORDER BY kind,id").all<Row>();
   const rows=results.map(r=>({...r,data:JSON.parse(r.data)}));
-  const context={admin,canReview,canManageAccounts:root,role:session.role,username:session.username,email:session.email,rep:session.rep};
+  const context={admin,canReview,canManageAccounts:root,role:session.role,username:session.username,fullName:session.fullName,email:session.email,rep:session.rep};
   if(root && url.searchParams.get('workspace')==='sale'){
    const {results: granted}=await db().prepare("SELECT DISTINCT json_extract(data,'$.rep') AS rep FROM crm_records WHERE kind IN ('role_named','role_grant') AND json_extract(data,'$.role')='sale'").all<{rep:string}>();
    const codes=new Set([...Object.keys(seed.sales),...rows.map(r=>r.data.rep),...granted.map(g=>g.rep)].filter(Boolean));
