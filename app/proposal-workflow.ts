@@ -14,8 +14,16 @@ export type ActorGrant = { sql: string; args: string[] };
 // Recheck the effective grant in the same D1 statement as a write, after any uploads.
 export function actorGrant(session: Session, userId: string, ownerEmail: string): ActorGrant {
   if (session.role === 'root') {
-    return {sql: "EXISTS (SELECT 1 FROM crm_records WHERE kind='role_owner' AND id=? AND json_extract(data,'$.userId')=?)",
-      args: [ownerEmail, userId]};
+    if (session.authSource === 'standalone' || !ownerEmail) {
+     return {
+       sql: "EXISTS (SELECT 1 FROM crm_records WHERE kind='role_named' AND id=? AND COALESCE(json_extract(data,'$.active'),1)=1)",
+       args: [session.username || 'adminroot']
+       };
+    }
+   return {
+     sql: "EXISTS (SELECT 1 FROM crm_records WHERE kind='role_owner' AND id=? AND json_extract(data,'$.userId')=?)",
+     args: [ownerEmail, userId]
+     };
   }
   const source = session.username ? "kind='role_named' AND id=?" : "kind='role_grant'";
   const args = session.username ? [session.username, userId] : [userId];
