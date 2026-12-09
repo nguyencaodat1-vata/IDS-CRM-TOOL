@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>IDS | Dashboard Ban Giám đốc</title><style>:root{--ink:#172f38;--teal:#005951;--pale:#e4f3ed;--muted:#50656b;--line:#cddbd9;--canvas:#f3f6f3;--nav:#103b3d;--gold:#976000;--goldbg:#fff5df;--white:#fff;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);font-size:15px}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas)}button,input,select{font:inherit}button,select,summary{cursor:pointer}a{color:inherit}.skip{position:absolute;top:-90px}.skip:focus{top:0;z-index:2;background:#fff;padding:12px}
+header{background:var(--nav);color:#fff;border-bottom:3px solid #68b29a}.headin{max-width:1280px;margin:auto;padding:0 28px;min-height:66px;display:flex;align-items:center;gap:13px}.brand{font-size:33px;font-weight:850;font-style:italic;line-height:1;text-decoration:none;letter-spacing:-2px}.brandname{font-size:14px;color:#d7e7e5;border-left:1px solid #638581;padding-left:15px}.headin nav{display:flex;align-self:stretch;margin-left:28px;gap:12px;align-items:stretch}.headin nav a{display:flex;align-items:center;padding:3px 9px 0;text-decoration:none;font-weight:650;color:#c7ded9;border-bottom:3px solid transparent;font-size:14px}.headin nav a[aria-current=page]{border-color:#8ed5b2;color:#fff}.role{margin-left:auto;font-weight:600;font-size:13px;color:#e4f0e9;white-space:nowrap}
+.workspace{max-width:1280px;margin:auto;padding:21px 28px}.view[hidden]{display:none!important}#lookup{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 16px;gap:12px}#searchForm,.searchbox,.trycodes{display:flex;align-items:center;gap:10px}#searchForm{gap:15px}#searchForm label{font-size:14px;font-weight:700;white-space:nowrap}input,select{border:1px solid #9eb5af;border-radius:6px;background:#fff;color:var(--ink);padding:8px 10px}input{width:224px}button{border:1px solid #a3bcb3;border-radius:6px;background:#fff;color:var(--teal);padding:8px 12px;font-weight:650;font-size:14px}.act{background:var(--teal);color:#fff;border-color:var(--teal);padding:8px 17px}.trycodes{gap:7px}.trycodes span{font-size:13px;color:var(--muted)}.trycodes button{border:0;text-decoration:underline;text-underline-offset:3px;font-size:13px;padding:7px 4px}.workspace button:hover{filter:brightness(.95)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #c48520;outline-offset:2px}
+.view{padding-top:25px}.bar{display:flex;gap:15px;align-items:center;justify-content:space-between}.bar>div:first-child{min-width:0}.bar .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.eyebrow{font-size:11.5px;color:var(--teal);letter-spacing:.10em;text-transform:uppercase;font-weight:750;margin:0 0 5px}h1{font-size:clamp(26px,3vw,38px);letter-spacing:-.04em;line-height:1.15;margin:0 0 7px}h2,h3{line-height:1.2;margin:0;letter-spacing:-.023em}h2{font-size:21px}h3{font-size:16.5px}.sub,.hint{color:var(--muted);font-size:13px;line-height:1.45;margin:4px 0 0}.hint{margin:8px 0 0}.date,.tag,.missing{display:inline-flex;align-items:center;border-radius:5px;background:var(--pale);color:#174c3d;padding:4px 7px;font-size:12px;font-weight:650;white-space:normal}.missing{background:#eff2f1;color:#4a6364}.date{background:#eff2f1;color:#446066}
+.box{border:1px solid var(--line);border-radius:10px;background:var(--white);padding:19px 20px;min-width:0}.view>.box,.view>.twocol,.view>.cards,.view>.threesections{margin-top:16px}.sectiontop{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:12px}.sectiontop .sub{margin-top:5px}.control{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}.control select{max-width:240px;padding:6px 8px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{padding:13px 15px;background:#f5f8f6;border:1px solid #d2deda;border-radius:8px}.card:first-child{background:#e7f3ec}.label{font-size:13px;font-weight:600;color:var(--muted)}.big{display:block;font-weight:750;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.04em;line-height:1.2;margin:5px 0 1px}.big small{font-size:.50em;letter-spacing:0}.small{font-size:12px;color:var(--muted);line-height:1.4}.track{display:block;background:#d2e1d9;height:5px;border-radius:6px;margin:9px 0 0}.track i{display:block;height:100%;background:#468267;border-radius:6px}
+.scroll{width:100%;overflow:auto}.table{width:100%;border-collapse:collapse;font-size:13px}.table th,.table td{padding:8px 7px;text-align:left;border-bottom:1px solid #dbe4e0;white-space:nowrap}.table th{font-size:12px;color:var(--muted);font-weight:620;background:#f4f7f5}.table .n{text-align:right;font-variant-numeric:tabular-nums}.table tr:last-child td{border-bottom:0}.table b{font-weight:700}.table .source-total{background:#edf5ef;font-weight:720}.table button,.link{background:transparent;border:0;color:var(--teal);padding:2px 0;text-decoration:underline;text-underline-offset:3px;font-size:inherit;font-weight:650}.tablewrap{margin-top:14px}.table caption{text-align:left;padding:0 0 7px;font-weight:650}.aside-note{font-size:12px;color:#71501a;background:var(--goldbg);padding:9px 11px;border-left:3px solid #cca758;margin-top:10px;line-height:1.4}.twocol{display:grid;grid-template-columns:1.2fr 1fr;gap:15px}.threesections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.statline{display:flex;border-bottom:1px solid var(--line);justify-content:space-between;align-items:center;gap:12px;padding:8px 0;font-size:13px}.statline:last-child{border:none}.statline b{text-align:right}.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:4px 0 9px}.mini b{font-size:23px;display:block}.mini span{font-size:12px;color:var(--muted)}details{margin-top:12px}summary{color:var(--teal);font-size:13px;font-weight:650}.rowgap{display:flex;gap:10px;flex-wrap:wrap}.metas{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.metas>span{display:inline-block;font-size:13px;color:var(--muted)}.metas .code{color:#15553c;background:#e3f1e8;padding:4px 8px;border-radius:5px;font-weight:700}.info{padding-top:3px;line-height:1.45}.field{padding:5px 0;font-size:13px;display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:10px}.field span{color:var(--muted)}.field b{font-weight:650}.rule{border:0;border-bottom:1px solid var(--line);margin:11px 0}.inlinehead{margin:11px 0 5px}.warn{color:#75531a}.foot{display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);padding:13px 0 4px;margin-top:23px}.noresults{max-width:850px;margin:12px auto 0;padding:33px}.noresults h1{font-size:28px}.noresults p{line-height:1.5}.picker{display:flex;align-items:center;gap:12px}.picker label{font-size:13px}.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}.pager small{color:var(--muted)}.pager>div{display:flex;gap:5px}.pager button{padding:5px 10px}button:disabled{opacity:.45;cursor:default}#msg:not(:empty){padding:10px 15px;background:#fff0d7;margin-top:6px}abbr{text-decoration:none}
+@media(max-width:860px){.headin{gap:9px;padding:0 15px}.headin nav{margin-left:10px;gap:1px}.workspace{padding:12px 14px}.trycodes span,.brandname{display:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.threesections{grid-template-columns:1fr 1fr}.box{padding:14px}.threesections>.box:last-child:nth-child(odd){grid-column:1/-1}.mini{grid-template-columns:1fr 1fr}.role{font-size:12px}.bar{align-items:flex-start}}
+@media(max-width:620px){.headin{flex-wrap:wrap;gap:8px;min-height:80px;padding-top:8px}.headin nav{width:100%;margin:0;order:3;min-height:35px}.brandname{display:inline-block}.brand{font-size:24px}.role{margin-left:auto}.workspace{padding:10px}#lookup{display:block;padding:10px}.trycodes{margin-top:4px}#searchForm{display:block}.searchbox{margin-top:4px}.searchbox input{min-width:0;flex:1}.view{padding-top:19px}.bar,.sectiontop{align-items:flex-start;flex-wrap:wrap}.bar .actions{justify-content:flex-start}.threesections,.twocol{grid-template-columns:1fr}.cards{gap:8px}.card{padding:12px 8px}.foot{font-size:10px}.threesections>.box:last-child:nth-child(odd){grid-column:auto}.picker{flex-wrap:wrap}.control select{max-width:190px}.mini{grid-template-columns:repeat(4,minmax(0,1fr))}.field{grid-template-columns:115px 1fr}}
+@media print{@page{size:A4 landscape;margin:8mm}body{background:#fff}header,#lookup,#code-message,#startup,.foot,.actions,.control,.no-print,.skip,.picker,.pager{display:none!important}.workspace{max-width:100%;padding:0}.view{padding:0}.view[hidden]{display:none!important}.box,.card{box-shadow:none;break-inside:avoid}.view>.box,.view>.twocol,.view>.cards,.view>.threesections{margin-top:9px}.box{padding:10px}.twocol{grid-template-columns:1.2fr 1fr}.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.threesections{grid-template-columns:repeat(3,minmax(0,1fr))}.table td,.table th{padding:4px}.scroll{overflow:visible}.big{font-size:21px}.foot,.noresults button{display:none}.table .link,.table button{text-decoration:none;color:inherit}h1{font-size:25px}}
+.back-bod{font-weight:650;color:var(--teal);font-size:14px;text-underline-offset:3px;padding:10px 2px}#startup{margin:12px 0}.empty-row{text-align:center!important;color:var(--muted)}#lookup button,#lookup input,.pager button{min-height:44px}#lookup input{font-size:16px}[aria-invalid="true"]{border-color:#a34721}#code-message{margin:6px 0 0;color:#8b3819;font-size:14px}#directoryBox{scroll-margin-top:12px}#customer h1{overflow-wrap:anywhere}
+@media(max-width:620px){.bar .actions button{min-height:44px}.control select,.picker select{min-height:44px;font-size:16px}.picker select{max-width:100%}}
+/* IDS_CSS */
+</style></head>
+<body><a class="skip" href="#main">Đến nội dung</a>
+<header>
+ <div class="headin">
+  <a class="brand" href="/" aria-label="Trang làm việc IDS">IDS</a>
+  <div class="brand-block"><span class="brandline">Quản lý bán hàng</span><span class="brandname" id="brandName">Sale &amp; Giám đốc</span></div>
+  <nav id="workNav" aria-label="Sale và Giám đốc">
+   <a id="navCare" href="/#care">Chăm sóc khách hàng</a>
+   <a id="navBod" href="/#bod">Báo cáo Giám đốc</a>
+   <a id="navCus" href="/#customer">Tra cứu khách hàng</a>
+  </nav>
+  <a class="portal-link" id="navAdmin" href="/admin" hidden>Trang Admin</a>
+  <a class="portal-link" id="workLink" href="/" hidden>Về trang Sale &amp; Giám đốc</a>
+ </div>
+</header>
+<main id="main" tabindex="-1"><div class="workspace"><section id="lookup" hidden aria-label="Tra cứu khách hàng"><form id="searchForm" role="search" novalidate><label for="code">Mã khách hàng</label><div class="searchbox"><input id="code" name="code" aria-describedby="code-message" enterkeyhint="search" placeholder="Nhập mã 10 chữ số" inputmode="numeric" autocomplete="off" spellcheck="false" type="text"><button type="submit" class="act">Tra cứu</button></div></form><div class="trycodes" id="quickCustomers" hidden></div></section>
+<p id="code-message" role="status" hidden></p>
+<p id="startup" class="aside-note">Đang tải trang IDS…</p><p id="sync" class="sync" role="status"></p><div id="care" class="view" hidden></div><div id="admin" class="view" hidden></div><dialog id="editor" aria-labelledby="editor-title"></dialog><div id="bod" class="view" hidden></div><div id="customer" class="view" hidden></div></div></main>
+<script id="data" type="application/json">__IDS_SEED__</script><script>'use strict';
+const adminWorkspace=location.pathname.replace(/\/+$/,'')==='/admin';
+const source=JSON.parse(document.getElementById('data').textContent);
+const {sales}=source;
+const directory=source.directory.slice();
+const byCode=new Map();
+for(const r of directory){if(r[0])byCode.set(r[0],[...(byCode.get(r[0])||[]),r]);}
+const $=s=>document.getElementById(s);
+const safe=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const f=v=>typeof v==='number'?new Intl.NumberFormat('vi-VN').format(v):'—';
+const pct=v=>v==null?'—':new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(v*100)+'%';
+const opt=(v,label)=>'<option value="'+safe(v)+'">'+safe(label)+'</option>';
+const miss=t=>'<span class="missing">'+safe(t)+'</span>';
+const line=(n,v)=>'<div class="statline"><span>'+safe(n)+'</span><b>'+v+'</b></div>';
+const field=(key,val)=>'<div class="field"><span>'+safe(key)+'</span><b>'+safe(val??'Chưa có dữ liệu')+'</b></div>';
+const box=(t,sub,content)=>'<section class="box"><div class="sectiontop"><div><h2>'+t+'</h2><p class="sub">'+sub+'</p></div></div>'+content+'</section>';
+const val=(label,value,detail,progress)=>'<div class="card"><span class="label">'+label+'</span><b class="big">'+value+'</b><span class="small">'+detail+'</span>'+(progress!=null?'<span class="track"><i style="width:'+Math.min(100,progress)+'%"></i></span>':'')+'</div>';
+const pr='<button type="button" data-print>In màn hình</button>';
+let dsr='all',crmRep='all',directoryRep='all',directoryStatus='all',directoryPage=0;
+const statusLink=(v,text)=>'<button type="button" class="link" data-status="'+safe(v)+'">'+safe(text)+'</button>';
+const codeLink=(id,text)=>'<button class="link" type="button" data-code="'+safe(id)+'">'+safe(text||id)+'</button>';
+function dashboard(){
+ if(adminWorkspace)return;
+ const directoryOpen=$('directoryBox')?.open ?? false;
+ const scope=pcoScope();
+ const {row,rows,isGroup}=scope;
+ const roster=directory.filter(r=>crmRep==='all'||r[2]===crmRep);
+ const n=roster.length,purchased=roster.filter(r=>r[10]==='Đã mua').length,unbought=roster.filter(r=>r[10]==='Chưa mua').length,contacts=roster.reduce((s,r)=>s+(r[7]||0),0);
+ const pcoBody=(r)=>'<tr><td>'+safe(r[0])+'</td>'+[r[1],r[3]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[6])+'</td>'+[r[2],r[4]].map(c=>'<td class="n">'+f(c)+'</td>').join('')+'<td class="n">'+pct(r[7])+'</td><td class="n">'+f(r[5])+'</td></tr>';
+ $('bod').innerHTML='<div class="bar"><div><p class="eyebrow">Ban Giám đốc</p><h1>Báo cáo điều hành</h1><p class="sub">Kết quả bán hàng, chăm sóc khách hàng và tiến độ hợp đồng đầu tư.</p></div><div class="actions">'+pr+'</div></div>'+
+ '<nav class="report-nav no-print" aria-label="Các phần của báo cáo"><button type="button" data-jump="pcoReport">Kết quả PCO</button><button type="button" data-jump="careReport">Chăm sóc</button><button type="button" data-jump="investmentReport">Hợp đồng đầu tư</button><button type="button" data-jump="directoryBox">Danh mục khách</button></nav><section class="box" id="pcoReport"><div class="sectiontop"><div><h2>Kết quả PCO</h2><p class="sub">'+safe(scope.caption)+'</p></div><div class="filters"><label class="control">Tháng <select id="pcoMonth">'+(scope.months.length?scope.months.map(m=>opt(m,m)).join(''):opt('','Chưa có kỳ'))+'</select></label><label class="control">Phạm vi <select id="dsr">'+scope.options+'</select></label></div></div>'+
+ '<div class="cards">'+val('Sản lượng bán ra',f(row[3])+' <small>L</small>',f(row[1])+' L chỉ tiêu · '+pct(row[6]),row[6]==null?null:100*row[6])+val('Điểm bán 18 L',f(row[4])+' <small>gara</small>',f(row[2])+' gara chỉ tiêu · '+pct(row[7]),row[7]==null?null:100*row[7])+val('Phụ tùng',row[5]==null?'—':f(row[5])+' <small>chiếc</small>',row[5]==null?'Ô trống trong bảng PCO':'Số chiếc ghi trong bảng PCO')+val('DSR trong phạm vi',String(rows.length),isGroup?'Số dòng nhân viên trong phạm vi':'Dòng Sale đang chọn')+'</div>'+
+ '<div class="scroll tablewrap"><table class="table"><thead><tr><th>DSR</th><th class="n">Chỉ tiêu (L)</th><th class="n">Đạt (L)</th><th class="n">% lít</th><th class="n">Chỉ tiêu gara</th><th class="n">Gara đạt</th><th class="n">% gara</th><th class="n">Phụ tùng (chiếc)</th></tr></thead><tbody>'+(rows.map(pcoBody).join('')||'<tr><td colspan="8" class="empty-row">Chưa có dòng nhân viên trong phạm vi này.</td></tr>')+'</tbody></table></div>'+
+ scope.note+'</section><div class="report-section" id="careReport">'+bodCare()+'</div>'+
+ '<div class="twocol"><section class="box"><div class="sectiontop"><div><h2>Hoạt động CRM</h2><p class="sub">Danh mục và trạng thái Sale đã nhập · Chưa xác định kỳ</p></div><label class="control">Sale <select id="crmRep">'+opt('all','Tất cả Sale')+repOptions().map(([k,v])=>opt(k,v)).join('')+'</select></label></div>'+
+ '<div class="mini"><div><b>'+n+'</b><span>Khách quản lý</span></div><div><b>'+new Set(roster.map(r=>r[2])).size+'</b><span>Sale</span></div><div><b>'+contacts+'</b><span>Lượt liên hệ</span></div><div><b>'+purchased+'</b><span>'+statusLink('Đã mua','KH đã mua')+'</span></div></div>'+
+ line('Trạng thái “Chưa mua”',statusLink('Chưa mua',f(unbought)+' khách'))+line('Chưa phân loại',statusLink('Chưa phân loại',f(n-purchased-unbought)+' khách'))+line('Ghé thăm có ảnh trong nhật ký',safe(liveReady?careRows().filter(a=>a.data.photo&&(crmRep==='all'||a.data.rep===crmRep)).length:'Đang chờ dữ liệu'))+
+ '<details><summary>Xem phạm vi số liệu CRM</summary><p class="hint">Tệp hoạt động ghi số lượt liên hệ và nhãn mua do Sale nhập. Lượt ghé có ảnh cần mã lượt và ảnh chụp trong phiên. Không có thời gian chốt chung giữa các sheet.</p></details></section>'+
+ box('Chỉ số chờ dữ liệu','Cần tiếp nhận các nguồn sau để xem kết quả toàn đội.',line('Doanh số tháng / theo SKU',miss('Chưa có dòng giao, trả và giá'))+line('Công nợ / quá hạn',miss('Chưa có sổ chi tiết'))+line('Khách cần nhắc mua lại',miss('Chưa đủ lịch sử giao dịch')))+
+ '</div><div class="report-section" id="investmentReport">'+investmentList()+'</div>'+
+ '<details class="box no-print" id="directoryBox"'+(directoryOpen?' open':'')+'><summary>Danh mục tra cứu · '+f(directory.length)+' mã CRM</summary><p class="hint">Chọn mã để mở báo cáo của đúng khách hàng.</p><div class="picker"><label for="directoryRep">Sale phụ trách</label><select id="directoryRep">'+opt('all','Tất cả Sale')+repOptions().map(([k,v])=>opt(k,v)).join('')+'</select><label for="directoryStatus">Trạng thái mua</label><select id="directoryStatus">'+opt('all','Tất cả trạng thái')+['Đã mua','Chưa mua','Chưa phân loại'].map(s=>opt(s,s)).join('')+'</select><button class="link" type="button" id="resetDir">Xóa bộ lọc</button></div><div id="directoryTable"></div></details>';
+ $('pcoMonth').value=month; $('pcoMonth').disabled=!scope.months.length; $('dsr').disabled=!scope.months.length; $('pcoMonth').onchange=e=>{month=e.target.value;dsr='all';dashboard()};
+ $('dsr').value=dsr;$('crmRep').value=crmRep;$('directoryRep').value=directoryRep;$('directoryStatus').value=directoryStatus;
+ $('dsr').onchange=e=>{dsr=e.target.value;dashboard();$('dsr').focus()};
+ $('crmRep').onchange=e=>{crmRep=e.target.value;dashboard();$('crmRep').focus()};
+ $('directoryRep').onchange=e=>{directoryRep=e.target.value;directoryPage=0;showDirectory()};
+ $('directoryStatus').onchange=e=>{directoryStatus=e.target.value;directoryPage=0;showDirectory()};
+ $('resetDir').onclick=()=>{directoryRep='all';directoryStatus='all';directoryPage=0;$('directoryRep').value='all';$('directoryStatus').value='all';showDirectory()};
+ showDirectory();
+}
+function showDirectory(){
+ const rows=directory.filter(r=>(directoryRep==='all'||r[2]===directoryRep)&&(directoryStatus==='all'||(r[10]||'Chưa phân loại')===directoryStatus));
+ const pageSize=12;
+ const start=directoryPage*pageSize,sub=rows.slice(start,start+pageSize);
+ const tableRows=sub.length ? sub.map(r=>'<tr><td>'+codeLink(r[0])+'</td><td>'+safe(r[1])+'</td><td>'+safe(r[2])+'</td><td>'+safe(r[4])+'</td></tr>').join('') : '<tr><td class="empty-row" colspan="4">Không có khách hàng khớp bộ lọc.</td></tr>';
+ $('directoryTable').innerHTML='<div class="scroll"><table class="table"><thead><tr><th>Mã khách</th><th>Tên khách hàng</th><th>Sale</th><th>Khu vực</th></tr></thead><tbody>'+tableRows+'</tbody></table></div><div class="pager"><small>'+(sub.length?f(start+1)+'–'+f(start+sub.length):'0')+' / '+f(rows.length)+' khách</small><div><button id="prevDir"'+(start===0?' disabled':'')+'>Trước</button><button id="nextDir"'+(start+sub.length>=rows.length?' disabled':'')+'>Sau</button></div></div>';
+ $('prevDir').onclick=()=>{directoryPage--;showDirectory()};$('nextDir').onclick=()=>{directoryPage++;showDirectory()};
+}
+function customerPage(id,status){
+ const view=$('customer');
+ if(!id||status){
+  const text=status==='duplicate'?'Trùng mã trong dữ liệu nguồn':status==='missing'?'Không tìm thấy mã khách hàng':'Tra cứu báo cáo khách hàng';
+  const body=status==='missing'?'Mã <b>'+safe(id)+'</b> chưa xuất hiện trong danh mục khách hàng. Kiểm tra lại mã và tra cứu.':status==='duplicate'?'Mã <b>'+safe(id)+'</b> trỏ tới nhiều hồ sơ. Cần đối chiếu nguồn để chọn đúng khách hàng.':'Nhập mã khách hàng vào ô tìm kiếm hoặc chọn khách trong danh mục trên báo cáo điều hành.';
+  view.innerHTML='<section class="box noresults"><p class="eyebrow">Báo cáo khách hàng</p><h1>'+text+'</h1><p>'+body+'</p></section>';
+  return;
+ }
+ const r=byCode.get(id)?.[0],name=r?.[1]||id;
+ const crmStatus=r?r[10]||'Chưa phân loại':'Chưa có bản ghi CRM theo mã';
+ view.innerHTML='<div class="bar"><div><p class="eyebrow">Báo cáo khách hàng</p><h1>'+safe(name)+'</h1><div class="metas"><span class="code">Mã '+safe(id)+'</span><span>'+safe(r?.[4]||'')+'</span><span>·</span><span>'+safe(r?'CRM · '+repLabel(r[2]):'Nguồn hợp đồng đầu tư')+'</span></div></div><div class="actions"><a class="back-bod" href="/#bod">Về báo cáo điều hành</a>'+pr+'</div></div>'+
+ customerCare(id)+investmentPanel(id)+'<div class="twocol">'+box('Hồ sơ và chăm sóc',r?'Thông tin trong hồ sơ CRM.':'Hồ sơ từ mẫu hợp đồng đầu tư.',
+ field('Sale phụ trách',r?repLabel(r[2]):'Chưa xác định')+field('Loại hình kinh doanh',r?.[3]||'Chưa ghi nhận')+field('Tình trạng mua',crmStatus)+(r?field('Phản hồi ghi nhận',r[11]||'Chưa ghi nhận')+field('Liên hệ trong hồ sơ',r[6])+field('Lượt liên hệ trong hồ sơ',r[7]):field('Liên hệ trong hồ sơ CRM','Chưa có dữ liệu gốc'))+
+ '')+
+ box('Chỉ tiêu bán hàng theo khách','Theo số liệu trong hồ sơ CRM.',
+ field('Chỉ tiêu (lít)',r?f(r[8])+' L':'Chưa có bản giao chỉ tiêu')+field('Thực đạt',r&&r[9]!=null?f(r[9])+ ' L':'Chưa nhập')+field('Tỷ lệ hoàn thành',r&&r[8]>0&&r[9]!=null?pct(r[9]/r[8]):'Chưa đủ cơ sở tính')+
+ '<p class="hint">Chỉ tiêu trong hồ sơ CRM được theo dõi riêng với cam kết của hợp đồng đầu tư.</p>')+'</div>'+
+ '<div class="threesections">'+box('Lịch sử mua và SKU','Doanh số tháng, dòng hàng và sản lượng.',line('Doanh số tháng',miss('Chưa có dữ liệu'))+line('Chi tiết theo SKU',miss('Chưa có dòng giao / trả'))+(r?'<p class="hint">Ngày mua gần nhất trong CRM · '+safe(r[5]||'chưa ghi nhận')+'. Cần đối chiếu chứng từ trước khi nhắc mua lại.</p>':'<p class="hint">Mẫu đầu tư chỉ cung cấp sản lượng theo nhóm sản phẩm của hợp đồng.</p>'))+
+ box('Công nợ chi tiết','Theo mã khách và từng chứng từ.',line('Dư nợ / quá hạn',miss('Chưa có sổ công nợ'))+'<p class="hint">Chi tiết cần có số chứng từ, ngày đến hạn, phải thu, tiền đã phân bổ và số còn lại.</p>')+
+ (investments().some(c=>c.id===id)?box('Việc cần theo dõi','Theo biểu xác nhận của NPP IDS.','<p class="hint">Tiếp tục hoàn thành sản lượng cam kết còn lại của hợp đồng. Nhân sự phụ trách và hạn xử lý chưa có trong mẫu.</p>'):box('Đầu tư và sản lượng','Tra đúng mã trong hồ sơ hợp đồng.',miss('Chưa có hồ sơ khớp mã')+'<p class="hint">Chưa xác định khoản đầu tư, cam kết và sản lượng đủ điều kiện của khách này.</p>'))+'</div>';
+ bindMatrix(id);
+}
+function clearValidation(){
+ if(adminWorkspace)return;
+ $('code').removeAttribute('aria-invalid');
+ $('code-message').hidden=true;
+ $('code-message').textContent='';
+}
+
+function route(){
+ const hash=location.hash;
+ if(!adminWorkspace&&hash.split('/')[0]==='#admin'){
+  location.replace('/admin');
+  return;
+ }
+ stopCamera();
+ if($('editor').open)$('editor').close();
+ clearValidation();
+
+ if(adminWorkspace){
+  const section=hash.startsWith('#data/')?hash.slice(6):'customer';
+  const category=Object.hasOwn(labels,section)?section:'customer';
+  if(adminTab!==category){
+   adminTab=category;
+   adminSearch='';
+   adminPageNo=0;
+  }
+  $('admin').hidden=false;
+  document.title='IDS | Admin · '+labels[adminTab];
+  adminPage();
+  return;
+ }
+
+ const section=hash.split('/')[0];
+ const view=section==='#customer'?'customer':section==='#bod'?'bod':'care';
+ for(const name of ['customer','bod','care'])$(name).hidden=name!==view;
+ $('lookup').hidden=view==='care';
+ for(const link of $('workNav').querySelectorAll('a')){
+  if(link.hash==='#'+view)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ if(view==='care'){
+  document.title='IDS | Sale · Chăm sóc khách hàng';
+  carePage();
+  return;
+ }
+ if(view==='bod'){
+  $('code').value='';
+  document.title='IDS | Giám đốc · Dashboard BOD';
+  return;
+ }
+ let id='';
+ try { id=decodeURIComponent(hash.slice('#customer/'.length)).trim(); } catch {}
+ const matchCount=(byCode.get(id)?.length||0)||(investments().some(c=>c.id===id)?1:0);
+ $('code').value=id;
+ customerPage(id,!id?'':matchCount>1?'duplicate':!matchCount?'missing':'');
+ document.title='IDS | Báo cáo khách hàng'+(id?' · '+id:'');
+}
+
+function navigate(hash){
+ if(location.hash!==hash){
+  try { history.pushState(null,'',hash); }
+  catch { location.hash=hash; }
+ }
+ route();
+ window.scrollTo(0,0);
+}
+
+function openCode(code){
+ navigate('#customer/'+encodeURIComponent(code));
+ const heading=$('customer').querySelector('h1');
+ heading.tabIndex=-1;
+ heading.focus({preventScroll:true});
+}
+
+$('code').addEventListener('input',clearValidation);
+$('searchForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ const input=$('code');
+ const code=input.value.trim();
+ if(!/^\d{10}$/.test(code)){
+  const message=$('code-message');
+  input.setAttribute('aria-invalid','true');
+  message.hidden=false;
+  message.textContent=code?'Mã khách hàng gồm 10 chữ số.':'Vui lòng nhập mã khách hàng để tra cứu.';
+  input.focus();
+  return;
+ }
+ openCode(code);
+});
+
+document.addEventListener('click',event=>{
+ const link=event.target.closest('#workNav a,a.back-bod[href="/#bod"]');
+ if(!adminWorkspace&&link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
+  event.preventDefault();
+  navigate(link.hash);
+  if(link.id==='navCus'&&!$('code').value)$('code').focus();
+  return;
+ }
+ const button=event.target.closest('button');
+ if(!button)return;
+ if(button.dataset.jump){
+  const target=$(button.dataset.jump);
+  if(target.tagName==='DETAILS')target.open=true;
+  const heading=target.querySelector('h2,summary')||target;
+  if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;
+  heading.focus({preventScroll:true});
+  target.scrollIntoView({block:'start'});
+  return;
+ }
+ if(button.dataset.status){
+  directoryRep=crmRep;
+  directoryStatus=button.dataset.status;
+  directoryPage=0;
+  $('directoryBox').open=true;
+  $('directoryRep').value=directoryRep;
+  $('directoryStatus').value=directoryStatus;
+  showDirectory();
+  $('directoryBox').scrollIntoView({block:'start'});
+  return;
+ }
+ if(button.dataset.code)openCode(button.dataset.code);
+ else if(button.hasAttribute('data-print'))window.print();
+});
+
+let printDetails=null;
+window.addEventListener('beforeprint',()=>{
+ const details=$('investmentDetails');
+ if(details&&!$('customer').hidden&&!details.open){
+  printDetails=details;
+  details.open=true;
+ }
+});
+window.addEventListener('afterprint',()=>{
+ if(printDetails)printDetails.open=false;
+ printDetails=null;
+});
+/* IDS_OPERATIONS */
+$('workNav').hidden=adminWorkspace;
+$('workLink').hidden=!adminWorkspace;
+$('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':'Sale & Giám đốc';
+if(adminWorkspace){
+ $('lookup').remove();
+ $('bod').remove();
+ $('care').remove();
+ $('customer').remove();
+}else{
+ $('admin').remove();
+}
+document.querySelector('.skip').addEventListener('click',event=>{
+ event.preventDefault();
+ $('main').focus();
+});
+window.addEventListener('hashchange',route);
+dashboard();
+route();
+$('startup').hidden=true;
+loadState();
+</script></body></html>
