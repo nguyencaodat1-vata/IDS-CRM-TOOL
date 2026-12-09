@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build:netlify"
+  publish = "dist-netlify/public"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "dist-netlify/functions"
