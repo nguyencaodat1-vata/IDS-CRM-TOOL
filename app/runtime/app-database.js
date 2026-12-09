@@ -2,7 +2,7 @@
 import initSqlJs from './sql-wasm.js';
 
 const key = 'workspace';
-const repositoryName = 'ids-crm-production-v1';
+const repositoryName = 'ids-crm-production-v2';
 const schema = 'CREATE TABLE IF NOT EXISTS crm_records(kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, version INTEGER NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS crm_blobs(key TEXT PRIMARY KEY NOT NULL, body TEXT NOT NULL, updated_at TEXT NOT NULL);';
 let repositoryPromise;
 let enginePromise;
@@ -173,6 +173,23 @@ export function withProductionDatabase(work, initialize) {
   const next = queue.then(() => run(work, initialize));
   queue = next.catch(() => {});
   return next;
+}
+
+const STARTER_ACCOUNTS = [{"id":"adminroot","data":{"role":"root","rep":"","fullName":"Quản trị hệ thống · Admin Root","active":true,"userId":"local:adminroot","passwordHash":"9df549458aeae658cc5e97dbee5d5bf970fda899aa6fae51fbd95172479adb5b","passwordSalt":"a8cbaa534649d09f1121982e0dee73c3","passwordIterations":100000,"sessionEpoch":1}},{"id":"salerep01","data":{"role":"sale","rep":"SALE01","seedRep":"SALE01","fullName":"Nhân viên Sale 01 (TP.HCM)","active":true,"userId":"local:salerep01","passwordHash":"affc2820de8a117457eddff95a5b56e8457b1f20eb0347e37b8698752fc4c9ae","passwordSalt":"b0b5a08daf60e18bc8f4892de28bd91a","passwordIterations":100000,"sessionEpoch":1}},{"id":"salerep02","data":{"role":"sale","rep":"SALE02","seedRep":"SALE02","fullName":"Nhân viên Sale 02 (Đông Nam Bộ)","active":true,"userId":"local:salerep02","passwordHash":"d7bfa66639375e0b0e1499d33d8bc25b2a8589cb1a68248d4b2c103888fd4ac6","passwordSalt":"d634c6116ecebe03fc7d74bfc4b4fe85","passwordIterations":100000,"sessionEpoch":1}},{"id":"saleadmin01","data":{"role":"saleadmin","rep":"","fullName":"Quản trị Dữ liệu · Sale Admin","active":true,"userId":"local:saleadmin01","passwordHash":"6126b9d9782dfd6d1a58495fa1794881ccd48a58466c8f3ecbb6283caca4d578","passwordSalt":"e959892eb61b988b52078f6e194032db","passwordIterations":100000,"sessionEpoch":1}},{"id":"giamsat01","data":{"role":"supervisor","rep":"","fullName":"Giám sát Kinh doanh","active":true,"userId":"local:giamsat01","passwordHash":"3a76b97dc34cc682975cdc300ab8c95d1a53f8870cb43a6e1e5652335e98a6a1","passwordSalt":"8122b7e6610d539e22360f77a9266101","passwordIterations":100000,"sessionEpoch":1}},{"id":"giamdoc01","data":{"role":"director","rep":"","fullName":"Ban Giám đốc · BOD","active":true,"userId":"local:giamdoc01","passwordHash":"bd27a3dcaf8ca943a6efa6d0105a0f54627823cb243e5a317a513da147ee3066","passwordSalt":"219c9ea32daeac60b7facb6c2a80d49f","passwordIterations":100000,"sessionEpoch":1}}];
+
+export async function initializeStarterAccounts({ DB }) {
+  const stmts = [
+    DB.prepare("INSERT OR IGNORE INTO crm_records(kind,id,data,version) VALUES('role_schema','account_roles_v2','{}',1)"),
+    ...STARTER_ACCOUNTS.map(acc =>
+      DB.prepare("INSERT OR IGNORE INTO crm_records(kind,id,data,version) VALUES('role_named',?,?,1)")
+        .bind(acc.id, JSON.stringify(acc.data))
+    )
+  ];
+  await DB.batch(stmts);
+  const { seedInitialCrmSample } = await import('./standalone.js');
+  if (typeof seedInitialCrmSample === 'function') {
+    await seedInitialCrmSample(DB);
+  }
 }
 
 export async function exportProductionSnapshot() {
