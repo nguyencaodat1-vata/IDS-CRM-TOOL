@@ -8,6 +8,12 @@
   const TOKEN_KEY = 'ids-crm-auth-token';
   const SERVER_KEY = 'ids-crm-server-url';
   const LOCAL_ORIGIN = ['https:', '', 'ids-crm.local'].join('/');
+  const SHORT_ALIASES = {
+    salerep: 'salerep01',
+    saleadmin: 'saleadmin01',
+    giamsat: 'giamsat01',
+    giamdoc: 'giamdoc01'
+  };
   const folder = location.pathname.slice(appBase.pathname.length).split('/')[0] || 'login';
 
   function getStoredToken() {
@@ -91,6 +97,19 @@
     return { apiPath: p + parsed.search };
   }
 
+  async function normalizeLoginBody(apiPath, method, bodyBuf) {
+    if (method !== 'POST' || apiPath !== '/api/auth/login' || !bodyBuf) return bodyBuf;
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(bodyBuf));
+      const u = String(parsed?.username || '').trim().toLowerCase();
+      if (u && Object.hasOwn(SHORT_ALIASES, u)) {
+        parsed.username = SHORT_ALIASES[u];
+        return new TextEncoder().encode(JSON.stringify(parsed)).buffer;
+      }
+    } catch {}
+    return bodyBuf;
+  }
+
   window.fetch = async function idsProductionFetch(input, options = {}) {
     const rawUrl = input instanceof Request ? input.url : String(input);
     const norm = normalizeApiUrl(rawUrl);
@@ -103,13 +122,15 @@
       headers.set('Authorization', 'Bearer ' + tok);
     }
 
+    const rawBody = ['GET', 'HEAD', 'OPTIONS'].includes(baseReq.method) ? undefined : await baseReq.arrayBuffer();
+    const bodyBuf = await normalizeLoginBody(norm.apiPath, baseReq.method, rawBody);
+
     const activeRemote = getRemoteServer();
     if (activeRemote) {
-      const body = ['GET', 'HEAD', 'OPTIONS'].includes(baseReq.method) ? undefined : await baseReq.arrayBuffer();
       const res = await nativeFetch(activeRemote + norm.apiPath, {
         method: baseReq.method,
         headers,
-        body,
+        body: bodyBuf,
         mode: 'cors',
         cache: 'no-store'
       });
@@ -130,18 +151,20 @@
         throw err;
       });
       const { dbMod, workerMod } = await runtimeModules;
-      const bodyBuf = ['GET', 'HEAD', 'OPTIONS'].includes(baseReq.method) ? undefined : await baseReq.arrayBuffer();
       const syntheticUrl = LOCAL_ORIGIN + norm.apiPath;
       if (!headers.has('Origin')) headers.set('Origin', LOCAL_ORIGIN);
 
-      const res = await dbMod.withProductionDatabase(({ DB, BUCKET }) => {
-        const req = new Request(syntheticUrl, {
-          method: baseReq.method,
-          headers,
-          body: bodyBuf
-        });
-        return workerMod.dispatchStandalone(req, { DB, BUCKET });
-      });
+      const res = await dbMod.withProductionDatabase(
+        ({ DB, BUCKET }) => {
+          const req = new Request(syntheticUrl, {
+            method: baseReq.method,
+            headers,
+            body: bodyBuf
+          });
+          return workerMod.dispatchStandalone(req, { DB, BUCKET });
+        },
+        dbMod.initializeStarterAccounts
+      );
 
       if (res.ok && norm.apiPath.startsWith('/api/auth/')) {
         const cloned = res.clone();
