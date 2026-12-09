@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#113f34">
+  <meta name="referrer" content="no-referrer">
+  <title>Đăng nhập demo · IDS CRM</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Đến nội dung chính</a>
+  <header class="site-header">
+    <div class="container topbar">
+      <a class="brand" href="../" aria-label="IDS CRM, tất cả vị trí"><b>IDS</b><span>CRM</span></a>
+      <div class="top-actions">
+        <span class="demo-mark">Bản demo</span>
+        <button class="sign-out" type="button" id="logout" hidden>Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="container" tabindex="-1">
+    <section id="login-view" class="login-view" aria-labelledby="login-title">
+      <header class="section-intro">
+        <h1 id="login-title" tabindex="-1">Đăng nhập demo</h1>
+        <p>Chọn một vị trí để dùng thử CRM với dữ liệu mẫu của đội kinh doanh.</p>
+      </header>
+      <div class="login-grid">
+        <fieldset class="account-picker">
+          <legend>Tài khoản demo</legend>
+          <div class="choices" id="choices"></div>
+        </fieldset>
+        <form id="login-form" class="card login-form" method="post" autocomplete="off">
+          <h2>Thông tin đăng nhập</h2>
+          <p class="muted">ID và mật khẩu mẫu được điền theo vị trí đã chọn.</p>
+          <div class="stack form-fields">
+            <label class="field" for="username">ID đăng nhập
+              <input id="username" aria-describedby="login-error" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+            </label>
+            <div class="field">
+              <label for="password">Mật khẩu demo</label>
+              <div class="password-entry">
+                <input id="password" aria-describedby="login-error" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                <button id="toggle-password" type="button" aria-controls="password" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+              </div>
+            </div>
+          </div>
+          <p class="form-error" id="login-error" role="alert" hidden></p>
+          <button type="submit" id="login-submit" class="btn wide" disabled>Đăng nhập</button>
+          <p class="local-note">Các thay đổi trong bản demo được lưu trên trình duyệt này. Chỉ dùng dữ liệu mẫu.</p>
+        </form>
+      </div>
+      <noscript><p class="notice">Bật JavaScript trong trình duyệt để dùng bản demo.</p></noscript>
+    </section>
+    <section id="workspace-view" class="workspace" aria-labelledby="role-title" hidden>
+      <div class="workspace-head">
+        <div>
+          <p id="current-account" class="account-id"></p>
+          <h1 id="role-title" tabindex="-1"></h1>
+        </div>
+        <p class="workspace-note">Dữ liệu mẫu · Lưu trên trình duyệt này</p>
+      </div>
+      <div id="workspace-content"></div>
+      <p id="workspace-error" class="form-error" role="alert" hidden></p>
+    </section>
+  </main>
+  <footer class="container site-footer"><a href="../">Tất cả vị trí</a><span>IDS CRM</span></footer>
+</body>
+</html>
