@@ -28,7 +28,18 @@ function readStaticAsset(relStatic, ghPagesRel) {
 
 // 1. Root files
 fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
-fs.writeFileSync(path.join(outDir, 'index.html'), readStaticAsset('index.html', 'index.html'));
+let configuredServer = (process.env.IDS_CRM_SERVER_URL || '').trim().replace(/\/+$/, '');
+if (!configuredServer) {
+  try {
+    const prevLanding = execFileSync('git', ['show', 'origin/gh-pages:index.html'], { cwd: rootDir, encoding: 'utf8' });
+    const m = /const BUILTIN_SERVER = '(https?:\/\/[^']+)'/.exec(prevLanding);
+    if (m && !m[1].includes('chatgpt.site')) configuredServer = m[1].replace(/\/+$/, '');
+  } catch {}
+}
+const landingHtml = readStaticAsset('index.html', 'index.html')
+  .toString('utf8')
+  .replace('__IDS_DEFAULT_SERVER__', configuredServer);
+fs.writeFileSync(path.join(outDir, 'index.html'), landingHtml);
 fs.writeFileSync(path.join(outDir, 'demo/index.html'), readStaticAsset('demo-login.html', 'demo/index.html'));
 fs.writeFileSync(path.join(outDir, 'demo/demo.css'), readStaticAsset('demo.css', 'demo/demo.css'));
 fs.writeFileSync(path.join(outDir, 'demo/app.js'), readStaticAsset('app.js', 'demo/app.js'));
