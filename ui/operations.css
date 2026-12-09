@@ -583,3 +583,19 @@ dialog form { margin: 0; min-width: 0; padding: 0 1.4rem; }
   #lookup { padding: .7rem; margin-bottom: .8rem; }
   .crm-preview { margin-top: .85rem; }
 }
+
+@media screen {
+  .headin .session-menu { position:relative; flex:none; margin:0 0 0 auto; }
+  .headin #accountsLink:not([hidden]) { margin-left:auto; }
+  .headin #accountsLink:not([hidden]) + .session-menu { margin-left:0; }
+  .session-menu summary { color:#fff; padding:.65rem .7rem; font-size:.95rem; border:1px solid #71968c; border-radius:.45rem; }
+  .session-panel { position:absolute; z-index:12; inset-inline-end:0; inset-block-start:calc(100% + .4rem); width:min(17rem,85vw); padding:1rem; background:#fff; color:#163c33; border:1px solid #aec8bd; border-radius:.6rem; box-shadow:0 .55rem 1.5rem #14362929; }
+  .session-panel strong,.session-panel span,.session-panel a { display:block; overflow-wrap:anywhere; }
+  .session-panel span { font-size:.9rem; margin:.2rem 0 .55rem; }
+  .session-panel a { color:#075747; padding:.55rem 0; }
+  .session-panel a[hidden] { display:none; }
+  .session-panel form button { width:100%; margin-top:.45rem; }
+  @media(max-width:640px) {
+    .headin:has(#accountsLink:not([hidden])) .brand-block { display:none; }
+  }
+}

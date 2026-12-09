@@ -27,7 +27,7 @@ const nameOf=id=>byCode.get(id)?.[0][1]||id;
 const group=kind=>records.filter(r=>r.kind===kind);
 const saved=(kind,id)=>records.find(r=>r.kind===kind&&r.id===id);
 const careRows=()=>group('care').sort((a,b)=>b.data.at.localeCompare(a.data.at));
-const action=(key,label,id='',primary=false)=>'<button type="button" data-action="'+safe(key)+'" data-id="'+safe(id)+'" class="'+(primary?'act':'')+'">'+safe(label)+'</button>';
+const action=(key,label,id='',primary=false)=>!adminWorkspace && (key==='new-care'||key==='new-proposal') ? '' : '<button type="button" data-action="'+safe(key)+'" data-id="'+safe(id)+'" class="'+(primary?'act':'')+'">'+safe(label)+'</button>';
 const linkBtn=(hash,text)=>'<a class="back-bod" href="'+hash+'">'+safe(text)+'</a>';
 const noRows=text=>'<p class="hint">'+safe(text)+'</p>';
 const emptyState=()=>liveReady?'Chưa có hoạt động được ghi trên website.':'Đang chờ dữ liệu từ máy chủ.';
@@ -121,7 +121,7 @@ function customerCare(id){
 function selection(items,selected){return items.map(v=>{const [k,n]=Array.isArray(v)?v:[v,v];return '<option value="'+safe(k)+'" '+(k===selected?'selected':'')+'>'+safe(n)+'</option>'}).join('')}
 function tabs(items,active,scope){return '<div class="tabs">'+items.map(([k,n])=>'<button data-tab="'+k+'" data-scope="'+scope+'" aria-pressed="'+(active===k)+'">'+safe(n)+'</button>').join('')+'</div>'}
 function carePage(){
- $('care').innerHTML='<div class="bar"><div><p class="eyebrow">Sale</p><h1>Chăm sóc khách hàng</h1></div><div class="actions">'+action('new-proposal','Đề xuất mở điểm')+action('new-care','Ghi hoạt động','',true)+'</div></div>'+tabs([['care','Nhật ký'],['legacy','Liên hệ trong hồ sơ CRM'],['proposal','Đề xuất mở điểm']],careTab,'care')+'<section class="box"><div class="tools"><input id="careSearch" aria-label="Tìm tên hoặc mã khách" placeholder="Tìm tên hoặc mã khách" value="'+safe(textFilter)+'"><div class="filters"><label>Sale <select id="careRep">'+selection([['all','Tất cả'],...repOptions()],repFilter)+'</select></label>'+(careTab==='care'?'<label>Hoạt động <select id="careType">'+selection([['all','Tất cả'],...kinds],kindFilter)+'</select></label>':'')+'</div></div><div id="careList"></div></section>';
+ $('care').innerHTML='<div class="bar"><div><p class="eyebrow">Giám đốc</p><h1>Chăm sóc khách hàng</h1></div><div class="actions">'+action('new-proposal','Đề xuất mở điểm')+action('new-care','Ghi hoạt động','',true)+'</div></div>'+tabs([['care','Nhật ký'],['legacy','Liên hệ trong hồ sơ CRM'],['proposal','Đề xuất mở điểm']],careTab,'care')+'<section class="box"><div class="tools"><input id="careSearch" aria-label="Tìm tên hoặc mã khách" placeholder="Tìm tên hoặc mã khách" value="'+safe(textFilter)+'"><div class="filters"><label>Sale <select id="careRep">'+selection([['all','Tất cả'],...repOptions()],repFilter)+'</select></label>'+(careTab==='care'?'<label>Hoạt động <select id="careType">'+selection([['all','Tất cả'],...kinds],kindFilter)+'</select></label>':'')+'</div></div><div id="careList"></div></section>';
  $('careSearch').oninput=e=>{textFilter=e.target.value;renderCareList()};$('careRep').onchange=e=>{repFilter=e.target.value;renderCareList()};if($('careType'))$('careType').onchange=e=>{kindFilter=e.target.value;renderCareList()};renderCareList();
 }
 function renderCareList(){
@@ -216,11 +216,7 @@ function editorShell(title,fields,cta='Lưu'){
 }
 function editRecord(kind,id,create,preset){
  if(!liveReady){syncMessage('Chưa tải được dữ liệu. Hãy tải lại để tiếp tục.',true);return}
- if(adminWorkspace){
-  if(!isAdmin)return;
- }else if(!create||!['care','proposal'].includes(kind)){
-  return;
- }
+ if(!adminWorkspace||!isAdmin)return;
  const list=kind==='customer'?customerRecords():kind==='pco'?pcoRecords():kind==='investment'?investments():group(kind);
  const r=create?null:list.find(x=>x.id===id);if(!create&&!r)return;
  const d=r?.data||{},version=r?.version||0;
@@ -299,7 +295,7 @@ async function api(url,opts={}){
 }
 function syncMessage(message,retry=false){$('sync').innerHTML=safe(message)+(retry?' '+action('reload','Tải lại dữ liệu'):'')}
 async function loadState(){
- try{const result=await api('/api/state');records=result.rows;isAdmin=result.admin;liveReady=true;$('navAdmin').hidden=adminWorkspace||!isAdmin;updateDirectory();dashboard();route();syncMessage('')}
+ try{const result=await api('/api/state');records=result.rows;isAdmin=result.admin;liveReady=true;$('sessionRole').textContent=[result.username,isAdmin?'Admin':'Giám đốc'].filter(Boolean).join(' · ');$('sessionEmail').textContent=result.email||'';$('navAdmin').hidden=adminWorkspace||!isAdmin;updateDirectory();dashboard();route();syncMessage('')}
  catch(error){liveReady=false;syncMessage(error.message,true)}
 }
 function parseCsv(text){
