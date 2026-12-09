@@ -1,36 +1,32 @@
 # IDS CRM Tool
 
-Mã nguồn website quản lý bán hàng và chăm sóc khách hàng IDS.
+Website theo dõi hoạt động kinh doanh, chăm sóc khách hàng và xét duyệt đề xuất mở điểm của IDS. Bản mã nguồn công khai khởi tạo với danh mục khách hàng trống.
 
-- Sale ghi hoạt động chăm sóc, lưu ảnh ghé thăm và đề xuất mở điểm mới.
-- Giám đốc tra mã khách, xem kết quả bán hàng và theo dõi cam kết đầu tư.
-- Admin quản lý danh mục khách, nhập CSV và cập nhật số liệu báo cáo.
+## Tài khoản và quyền
 
-Bản công khai bắt đầu với danh mục trống.
-
-## Đăng nhập theo tài khoản
-
-Mở đường dẫn website do IDS cung cấp. Trang chủ và `/login` hiển thị ba lối vào. Mỗi người đăng nhập bằng tài khoản ChatGPT của chính mình. Hệ thống mở khu vực tương ứng với quyền Admin đã cấp.
-
-| Vai trò | Đường dẫn trên website | Phạm vi |
+| Vai trò | Tên tài khoản | Công việc |
 | --- | --- | --- |
-| Sale | `/sale` | Khách hàng của mã Sale được giao, nhật ký và đề xuất mở điểm của cá nhân. |
-| Giám đốc | `/director` | Xem báo cáo và tra cứu khách hàng của đội kinh doanh. |
-| Admin | `/admin` | Cập nhật dữ liệu. Mở **Tài khoản nhân sự** (`/accounts`) để cấp, đổi hoặc ngừng quyền của từng email. |
+| Sale | `salerep01`, `salerep02`, … | Xem khách hàng được giao, ghi hoạt động chăm sóc và gửi đề xuất mở điểm. |
+| Sale Admin | `saleadmin01` | Quản lý dữ liệu CRM, nhập danh mục, xem hồ sơ mở điểm và bổ sung ảnh khi hồ sơ chờ duyệt. |
+| Giám sát | `giamsat01` | Xem báo cáo toàn đội, xem ảnh và duyệt hoặc từ chối đề xuất mở điểm. |
+| Giám đốc | `giamdoc01` | Xem báo cáo toàn đội, xem ảnh và duyệt hoặc từ chối đề xuất mở điểm. |
+| Admin Root | `adminroot` | Vào mọi khu vực, làm việc theo mã Sale, quản lý dữ liệu, duyệt mở điểm và quản lý tài khoản nhân sự. |
 
-Trong **Tài khoản nhân sự**, Admin tạo mã kích hoạt một lần cho tên đăng nhập của từng người. Sau khi xác thực bằng tài khoản ChatGPT cá nhân, nhân viên nhập tên IDS và mã để liên kết lần đầu. Những lần sau hệ thống nhận diện đúng tài khoản đã liên kết. Khi website đặt ở chế độ riêng tư, cần mời nhân viên truy cập website bằng email của họ.
+Mở `/login` và chọn khu vực làm việc. Mỗi người xác thực bằng tài khoản ChatGPT cá nhân. Lần đầu, nhân viên nhập tên tài khoản IDS và mã kích hoạt một lần do Admin Root cấp trong **Tài khoản nhân sự** (`/accounts`). Mã có hiệu lực 24 giờ. Tài khoản chủ được nhận diện là `adminroot` khi đăng nhập bằng danh tính chủ hệ thống đã cấu hình. Nếu website đặt ở chế độ riêng tư, chủ website cần mời nhân viên truy cập trước.
 
-## Chạy trên máy cá nhân
+## Đề xuất mở điểm
 
-Cần Node.js 22.13 trở lên và npm. Tại thư mục gốc, chạy:
+1. Sale lập đề xuất cho địa bàn phụ trách, nhập thông tin điểm bán và có thể gửi ảnh.
+2. Sale Admin mở hồ sơ đang chờ duyệt để kiểm tra nội dung, xem ảnh và bổ sung ảnh thực tế.
+3. Giám sát hoặc Giám đốc xem hồ sơ và ảnh trước khi chọn duyệt hay từ chối. Khi từ chối, người duyệt nhập lý do. Quyết định đầu tiên có hiệu lực chung cho toàn đội và xuất hiện trong lịch sử hồ sơ.
+
+## Chạy dự án
+
+Dùng Node.js 22.13 trở lên và npm. Trong thư mục gốc, chạy các lệnh sau.
 
 ```sh
 npm run install:ci
 npm run dev
 ```
 
-Để kiểm tra bản dựng:
-
-```sh
-npm run build
-```
+Kiểm tra bản dựng bằng `npm run build`. Bản triển khai dùng các binding `DB` cho dữ liệu, `BUCKET` cho ảnh, `IDS_ADMIN_EMAIL` cho email chủ hệ thống và `IDS_TRUSTED_ORIGIN` cho địa chỉ HTTPS chính xác của website. Cổng xác thực Sites cung cấp danh tính khi người dùng đăng nhập.

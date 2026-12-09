@@ -13,15 +13,19 @@ header{background:var(--nav);color:#fff;border-bottom:3px solid #68b29a}.headin{
 .back-bod{font-weight:650;color:var(--teal);font-size:14px;text-underline-offset:3px;padding:10px 2px}#startup{margin:12px 0}.empty-row{text-align:center!important;color:var(--muted)}#lookup button,#lookup input,.pager button{min-height:44px}#lookup input{font-size:16px}[aria-invalid="true"]{border-color:#a34721}#code-message{margin:6px 0 0;color:#8b3819;font-size:14px}#directoryBox{scroll-margin-top:12px}#customer h1{overflow-wrap:anywhere}
 @media(max-width:620px){.bar .actions button{min-height:44px}.control select,.picker select{min-height:44px;font-size:16px}.picker select{max-width:100%}}
 /* IDS_CSS */
+@media(max-width:920px){.headin #workNav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.headin #workNav{grid-template-columns:repeat(2,minmax(0,1fr))}.headin #workNav a{font-size:.94rem}}
+
 </style></head>
 <body><a class="skip" href="#main">Đến nội dung</a>
 <header>
  <div class="headin">
   <a class="brand" href="/" aria-label="Trang làm việc IDS">IDS</a>
-  <div class="brand-block"><span class="brandline">Quản lý bán hàng</span><span class="brandname" id="brandName">Sale &amp; Giám đốc</span></div>
-  <nav id="workNav" aria-label="Báo cáo Giám đốc">
+  <div class="brand-block"><span class="brandline">Quản lý bán hàng</span><span class="brandname" id="brandName">IDS CRM</span></div>
+  <nav id="workNav" aria-label="Điều hành kinh doanh">
+   <a id="navBod" href="/director#bod">Báo cáo điều hành</a>
+   <a id="navProposals" href="/director#proposals">Duyệt mở điểm</a>
    <a id="navCare" href="/director#care">Chăm sóc khách hàng</a>
-   <a id="navBod" href="/director#bod">Báo cáo Giám đốc</a>
    <a id="navCus" href="/director#customer">Tra cứu khách hàng</a>
   </nav>
   <a class="portal-link" id="accountsLink" href="/accounts" hidden>Tài khoản nhân sự</a>
@@ -30,9 +34,10 @@ header{background:var(--nav);color:#fff;border-bottom:3px solid #68b29a}.headin{
    <div class="session-panel">
     <strong id="sessionRole"></strong>
     <span id="sessionEmail"></span>
-    <a id="navAdmin" href="/admin" hidden>Trang quản trị</a>
-    <a id="workLink" href="/director" hidden>Báo cáo Giám đốc</a>
-    <a href="/login">Trang đăng nhập</a>
+    <a id="rootSaleLink" href="/sale" hidden>Không gian Sale</a>
+    <a id="navAdmin" href="/admin" hidden>Không gian Sale Admin</a>
+    <a id="workLink" href="/director" hidden>Báo cáo điều hành</a>
+    <a href="/login">Không gian của tôi</a>
     <form method="post" action="/signout-with-chatgpt?return_to=/login" target="_top"><button type="submit">Đăng xuất</button></form>
    </div>
   </details>
@@ -42,6 +47,7 @@ header{background:var(--nav);color:#fff;border-bottom:3px solid #68b29a}.headin{
 <p id="code-message" role="status" hidden></p>
 <p id="startup" class="aside-note">Đang tải trang IDS…</p><p id="sync" class="sync" role="status"></p><div id="care" class="view" hidden></div><div id="admin" class="view" hidden></div><dialog id="editor" aria-labelledby="editor-title"></dialog><div id="bod" class="view" hidden></div><div id="customer" class="view" hidden></div></div></main>
 <script id="data" type="application/json">__IDS_SEED__</script><script>'use strict';
+/* IDS_PROPOSAL_PHOTOS */
 const adminWorkspace=location.pathname.replace(/\/+$/,'')==='/admin';
 const source=JSON.parse(document.getElementById('data').textContent);
 const {sales}=source;
@@ -147,27 +153,32 @@ function route(){
    adminPageNo=0;
   }
   $('admin').hidden=false;
-  document.title='IDS | Admin · '+labels[adminTab];
+  document.title='IDS | Quản trị dữ liệu · '+labels[adminTab];
   adminPage();
   return;
  }
 
  const section=hash.split('/')[0];
- const view=section==='#customer'?'customer':section==='#care'?'care':'bod';
- for(const name of ['customer','bod','care'])$(name).hidden=name!==view;
- $('lookup').hidden=view==='care';
+ const view=section==='#proposals'?'proposals':section==='#customer'?'customer':section==='#care'?'care':'bod';
+ for(const name of ['customer','bod','care'])$(name).hidden=name!==(view==='proposals'?'care':view);
+ $('lookup').hidden=view==='care'||view==='proposals';
  for(const link of $('workNav').querySelectorAll('a')){
   if(link.hash==='#'+view)link.setAttribute('aria-current','page');
   else link.removeAttribute('aria-current');
  }
+ if(view==='proposals'){
+  document.title='IDS | Duyệt đề xuất mở điểm';
+  proposalPage();
+  return;
+ }
  if(view==='care'){
-  document.title='IDS | Giám đốc · Chăm sóc khách hàng';
+  document.title='IDS | Chăm sóc khách hàng';
   carePage();
   return;
  }
  if(view==='bod'){
   $('code').value='';
-  document.title='IDS | Giám đốc · Dashboard BOD';
+  document.title='IDS | Báo cáo điều hành';
   return;
  }
  let id='';
@@ -257,11 +268,20 @@ window.addEventListener('afterprint',()=>{
  printDetails=null;
 });
 /* IDS_OPERATIONS */
+function syncWorkspaceNavigation(state){
+ const names={root:'Admin Root',saleadmin:'Sale Admin',director:'Giám đốc',supervisor:'Giám sát'};
+ const roleName=names[state.role]||'';
+ const root=state.role==='root';
+ $('sessionRole').textContent=roleName;
+ $('sessionEmail').textContent=[state.username,state.email].filter(Boolean).join(' · ');
+ $('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':roleName;
+ $('rootSaleLink').hidden=!root;
+ $('accountsLink').hidden=!root;
+ $('workLink').hidden=!adminWorkspace||!root;
+ $('navAdmin').hidden=adminWorkspace||!root;
+}
 $('workNav').hidden=adminWorkspace;
-$('workLink').hidden=!adminWorkspace;
-$('accountsLink').hidden=!adminWorkspace;
-$('sessionRole').textContent=adminWorkspace?'Admin':'Giám đốc';
-$('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':'Giám đốc';
+$('brandName').textContent=adminWorkspace?'Quản trị dữ liệu':'Điều hành kinh doanh';
 if(adminWorkspace){
  $('lookup').remove();
  $('bod').remove();

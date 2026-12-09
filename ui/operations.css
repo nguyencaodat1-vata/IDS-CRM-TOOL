@@ -599,3 +599,74 @@ dialog form { margin: 0; min-width: 0; padding: 0 1.4rem; }
     .headin:has(#accountsLink:not([hidden])) .brand-block { display:none; }
   }
 }
+
+/* Point-opening proposals, shared by operations and reviewers. */
+.proposal-tools { align-items: end; gap: .85rem; }
+.proposal-tools label { display: grid; gap: .35rem; font-weight: 600; color: var(--ink); }
+.proposal-tools label:first-child { flex: 1 1 16rem; }
+.proposal-tools input, .proposal-tools select { width: 100%; }
+.proposal-tools > button { margin-left: auto; }
+.proposal-filters { display: flex; flex-wrap: wrap; gap: .45rem; margin: .9rem 0 1.1rem; }
+.proposal-filters button {
+  display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .7rem;
+  min-height: 44px; color: #354d44; background: white; border: 1px solid #cad9ce;
+}
+.proposal-filters button[aria-pressed=true] { border-color: #267457; background: #e8f4eb; color: #114c37; }
+.proposal-filters button span { font-weight: 700; padding: .05rem .35rem; border-radius: 4px; background: #ecf1ed; }
+.proposal-filters button[aria-pressed=true] span { background: #cce7d4; }
+.proposal-list { list-style: none; margin: 0; padding: 0; }
+.proposal-list li {
+  display: grid; grid-template-columns: 6.2rem minmax(0,1fr) auto;
+  align-items: center; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--line);
+}
+.proposal-info h3 { margin: .35rem 0 .1rem; font-size: 1.14rem; line-height: 1.25; }
+.proposal-info p { margin: 0 0 .18rem; overflow-wrap: anywhere; }
+.proposal-info .proposal-byline, .proposal-audit span { color: #4e665a; font-size: .9rem; }
+.proposal-thumb {
+  width: 100%; aspect-ratio: 4/3; border: 1px solid #d2dfd4; border-radius: .45rem;
+  display: grid; place-items: center; background: #f0f4ee; color: #4e665a; font-size: .82rem; text-align: center;
+}
+.proposal-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.proposal-status {
+  display: inline-flex; align-items: center; width: max-content; max-width: 100%;
+  padding: .18rem .55rem; border-radius: .35rem; font-size: .85rem; font-weight: 650;
+}
+.proposal-status.pending { background: #fff0c9; color: #69420a; }
+.proposal-status.approved { background: #dff1e1; color: #13562f; }
+.proposal-status.rejected { background: #fbe6e2; color: #843728; }
+.proposal-empty, .proposal-no-photo { background: #f4f7f3; color: #465f53; padding: 1rem; border-radius: .45rem; }
+.proposal-detail { padding: 0 1.3rem 1rem; }
+.proposal-detail .form-head { align-items: flex-start; gap: .7rem; padding-top: 1rem; }
+.proposal-detail .form-head > div { flex: 1; }
+.proposal-detail .form-head h2 { margin: .35rem 0 0; }
+.proposal-content dl { display: grid; grid-template-columns: minmax(7rem,auto) 1fr; gap: .4rem 1rem; margin: 1rem 0; }
+.proposal-content dt { color: #52665d; }
+.proposal-content dd { min-width: 0; margin: 0; font-weight: 550; overflow-wrap: anywhere; }
+.proposal-block { border-top: 1px solid var(--line); margin-top: .95rem; padding-top: .75rem; }
+.proposal-block h3, .proposal-picker h3 { margin: .1rem 0 .55rem; font-size: 1.06rem; }
+.proposal-block p, .proposal-detail p { white-space: pre-line; overflow-wrap: anywhere; }
+.proposal-gallery, #photoDrafts { display: grid; grid-template-columns: repeat(auto-fill,minmax(7rem,1fr)); gap: .65rem; }
+.proposal-gallery figure { margin: 0; min-width: 0; }
+.proposal-gallery a { display: block; }
+.proposal-gallery img, #photoDrafts img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border: 1px solid var(--line); border-radius: .4rem; }
+.proposal-gallery figcaption { color: #4e665a; font-size: .8rem; overflow-wrap: anywhere; }
+.proposal-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0; }
+.proposal-actions [data-action=review-reject] { color: #7d332c; border-color: #cdaea8; }
+.proposal-note { display: grid; gap: .35rem; }
+.proposal-note textarea { width: 100%; min-height: 5rem; padding: .55rem; border: 1px solid #a6b9ab; }
+.proposal-audit { list-style: none; margin: 0; padding: 0; }
+.proposal-audit li { display: grid; gap: .1rem; padding: .3rem 0; overflow-wrap: anywhere; }
+.proposal-picker { border: 1px solid var(--line); padding: .8rem; border-radius: .55rem; }
+.proposal-picker input { display: block; padding: .5rem 0; }
+.proposal-picker .hint, #photoPickStatus { font-size: .88rem; }
+#photoPickStatus:empty { display: none; }
+#photoDrafts { grid-template-columns: repeat(auto-fill,minmax(6rem,1fr)); }
+#photoDrafts button { margin-top: .2rem; min-height: 42px; }
+@media screen and (max-width: 650px) {
+ .proposal-list li { grid-template-columns: 4.6rem minmax(0,1fr); gap: .5rem .7rem; }
+ .proposal-list li > button { grid-column: 2; justify-self: start; }
+ .proposal-tools label { width: 100%; }
+ .proposal-detail { padding: 0 .8rem .8rem; }
+ .proposal-content dl { grid-template-columns: minmax(0,1fr); gap: .12rem; }
+ .proposal-content dd:not(:last-child) { margin-bottom: .45rem; }
+}

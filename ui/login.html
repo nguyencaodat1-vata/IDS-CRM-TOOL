@@ -15,12 +15,14 @@ main{max-width:74rem;margin:auto;padding:clamp(2rem,6vw,4.5rem) 2.1rem 3rem}.int
 @media(max-width:480px){.session-tools:not([hidden]){width:100%;margin:0;justify-content:space-between}.head{gap:.25rem .7rem}}
 
 .activation{background:white;border:1px solid var(--line);border-radius:.75rem;max-width:39rem;margin-top:1.3rem;padding:1.2rem 1.4rem}.activation h2{font-size:1.35rem;margin:0 0 .25rem}.activation p{color:var(--muted);margin:.3rem 0 .8rem}.activation label{display:block;font-weight:650;margin:.8rem 0 .25rem}.activation input{display:block;width:100%;background:white;color:#17332f;border:1px solid #8aa79a;border-radius:.45rem;min-height:2.8rem;padding:.55rem .7rem}.activation button{font:inherit;cursor:pointer;border:0;border-radius:.5rem;background:var(--green);color:white;min-height:2.8rem;font-weight:650;padding:.5rem 1rem;margin:.95rem 0 .2rem}.activation button:disabled{opacity:.65}.activation input:focus-visible{outline:3px solid #d59631;outline-offset:2px}.activation .error{background:#faf0e9;color:#743c25;border-left:3px solid #aa583b;padding:.5rem .8rem}.alias-tag{font-size:.9rem;color:#43685b;display:block;margin:-.12rem 0 .65rem}.role-cards-intro{margin:1rem 0 0}.help a{font-weight:650}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}.grid:has(.card[hidden]){grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}.grid .card:only-child,.card.active{max-width:35rem}
+@media (max-width:620px){.grid{grid-template-columns:1fr}.action{justify-content:center}.card.active{max-width:none}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Đến phần đăng nhập</a>
 <header><div class="head"><strong class="brand">IDS</strong><span class="appname">CRM · Quản lý bán hàng</span><div class="session-tools" id="session-tools" hidden><span id="identity"></span><form action="/signout-with-chatgpt?return_to=%2Flogin" method="post" target="_top"><button class="signout" type="submit">Đăng xuất</button></form></div></div></header>
-<main id="main"><div class="intro"><h1 id="page-title">Đăng nhập IDS CRM</h1><p id="intro-text">Chọn vai trò bên dưới và đăng nhập bằng tài khoản ChatGPT cá nhân. Lần đầu sử dụng, nhập tên đăng nhập IDS và mã kích hoạt do Admin cấp.</p></div>
+<main id="main"><div class="intro"><h1 id="page-title">Đăng nhập IDS CRM</h1><p id="intro-text">Chọn vai trò bên dưới và đăng nhập bằng tài khoản ChatGPT cá nhân. Khi vào lần đầu, nhân sự liên kết tên đăng nhập IDS bằng mã do Admin Root cấp.</p></div>
 <section class="account" id="account" hidden aria-live="polite"><p id="account-text"></p></section>
 <section id="activation" class="activation" hidden aria-labelledby="activate-title"><h2 id="activate-title">Kích hoạt tài khoản IDS</h2><p>Tài khoản IDS sẽ được gắn với email ChatGPT đang hiển thị ở trên. Nếu email chưa đúng, hãy đăng xuất trước khi nhập mã.</p>
 <form id="activate-form" method="post" action="/api/activate" autocomplete="off">
@@ -29,18 +31,20 @@ main{max-width:74rem;margin:auto;padding:clamp(2rem,6vw,4.5rem) 2.1rem 3rem}.int
 <button id="activate-submit" type="submit">Kích hoạt và mở trang làm việc</button><p id="activate-status" role="status" aria-live="polite" hidden></p>
 </form></section>
 <div class="grid" aria-label="Không gian làm việc">
-<article class="card" data-role="sale"><h2>Sale</h2><span class="alias-tag">Ví dụ: salerep01</span><p>Chăm sóc khách hàng được giao, ghi kết quả ghé thăm và đề xuất mở điểm bán mới.</p><a class="action" target="_top" href="/signin-with-chatgpt?return_to=%2Fsale">Đăng nhập Sale</a></article>
-<article class="card" data-role="director"><h2>Giám sát / Giám đốc</h2><span class="alias-tag">Ví dụ: giamsat01</span><p>Xem kết quả kinh doanh, theo dõi đội Sale và tra cứu báo cáo theo mã khách hàng.</p><a class="action" target="_top" href="/signin-with-chatgpt?return_to=%2Fdirector">Đăng nhập Giám đốc</a></article>
-<article class="card" data-role="admin"><h2>Admin</h2><span class="alias-tag">Tài khoản chủ: admin01</span><p>Quản lý tài khoản nhân sự, nhập dữ liệu và cập nhật hồ sơ, kết quả bán hàng.</p><a class="action" target="_top" href="/signin-with-chatgpt?return_to=%2Fadmin">Đăng nhập Admin</a></article>
+<article class="card" data-role="sale"><h2>Sale</h2><span class="alias-tag">Mẫu tài khoản · salerep01</span><p>Chăm sóc khách phụ trách, ghi nhận lượt ghé và gửi đề xuất mở điểm.</p><a class="action" target="_top" href="/signin-with-chatgpt?return_to=%2Fsale">Đăng nhập Sale</a></article>
+<article class="card" data-role="supervisor"><h2>Giám sát</h2><span class="alias-tag">Tài khoản · giamsat01</span><p>Theo dõi hoạt động của đội Sale, xem hình ảnh và duyệt đề xuất mở điểm.</p><a class="action" target="_top" href="/signin-with-chatgpt?return_to=%2Fsupervisor">Đăng nhập Giám sát</a></article>
+<article class="card" data-role="director"><h2>Giám đốc</h2><span class="alias-tag">Tài khoản · giamdoc01</span><p>Xem kết quả toàn đội, báo cáo từng khách hàng và duyệt đề xuất mở điểm.</p><a class="action" target="_top" href="/signin-with-chatgpt?return_to=%2Fdirector">Đăng nhập Giám đốc</a></article>
+<article class="card" data-role="saleadmin"><h2>Sale Admin</h2><span class="alias-tag">Tài khoản · saleadmin01</span><p>Quản lý dữ liệu bán hàng, kiểm tra hồ sơ và bổ sung ảnh cho đề xuất đang chờ duyệt.</p><a class="action" target="_top" href="/signin-with-chatgpt?return_to=%2Fadmin">Đăng nhập Sale Admin</a></article>
+<article class="card" data-role="root"><h2>Admin Root</h2><span class="alias-tag">Tài khoản · adminroot</span><p>Quản lý tài khoản, vào mọi khu vực và duyệt đề xuất bằng tài khoản chủ sở hữu.</p><a class="action" target="_top" href="/signin-with-chatgpt?return_to=%2Faccounts">Đăng nhập Admin Root</a></article>
 </div>
-<p id="help" class="help">Đã kích hoạt trước đây? Đăng nhập lại bằng đúng tài khoản ChatGPT đã liên kết để mở trang làm việc. Nếu chưa nhận tên đăng nhập hoặc mã kích hoạt, liên hệ Admin IDS.</p>
+<p id="help" class="help">Đã kích hoạt trước đây? Đăng nhập lại bằng đúng tài khoản ChatGPT đã liên kết để mở trang làm việc. Nếu chưa nhận tên đăng nhập hoặc mã kích hoạt, liên hệ Admin Root.</p>
 <p id="notice" class="notice" role="status" hidden></p>
 <noscript><p class="notice">Bật JavaScript để hiển thị trạng thái tài khoản và các chức năng CRM sau khi đăng nhập.</p></noscript>
 </main>
 <script>
 'use strict';
-const roles={sale:'Sale',director:'Giám sát / Giám đốc',admin:'Admin'};
-const paths={sale:'/sale',director:'/director',admin:'/admin'};
+const roles={sale:'Sale',supervisor:'Giám sát',director:'Giám đốc',saleadmin:'Sale Admin',root:'Admin Root'};
+const paths={sale:'/sale',supervisor:'/supervisor',director:'/director',saleadmin:'/admin',root:'/accounts'};
 const byId=id=>document.getElementById(id);
 async function showAccount(){
  const error=byId('notice');error.hidden=true;
@@ -55,31 +59,33 @@ async function showAccount(){
   const role=session.role;
   const roleText=roles[role];
   const alias=session.username||'';
-  const roleForPath=Object.keys(paths).find(key=>location.pathname.replace(/\/$/,'')===paths[key])||(location.pathname.replace(/\/$/,'')==='/accounts'?'admin':'');
-  const allowed=key=>key===role||(role==='admin'&&key==='director');
+  const roleForPath=Object.keys(paths).find(key=>location.pathname.replace(/\/$/,'')===paths[key]);
+  const allowed=key=>key===role||role==='root';
+  const canUsePage=allowed(roleForPath)||(['director','supervisor'].includes(role)&&['director','supervisor'].includes(roleForPath));
   byId('page-title').textContent=roleText?'Không gian làm việc':'Liên kết tài khoản IDS';
-  byId('intro-text').textContent=roleText?'Chọn trang làm việc được cấp cho tài khoản của bạn.':'Nhập thông tin do Admin IDS cung cấp để bắt đầu. Những lần sau, hệ thống nhận diện theo tài khoản ChatGPT cá nhân của bạn.';
+  byId('intro-text').textContent=roleText?'Chọn trang làm việc được cấp cho tài khoản của bạn.':'Nhập thông tin do Admin Root cung cấp để bắt đầu. Những lần sau, hệ thống nhận diện theo tài khoản ChatGPT cá nhân của bạn.';
   byId('account-text').textContent=roleText?(alias?'Tên đăng nhập: '+alias+' · ':'')+'Quyền hiện tại: '+roleText+(role==='sale'&&session.rep?' · Mã Sale '+session.rep:'')+'.':'Đã xác thực tài khoản ChatGPT '+session.email+'.';
   const suspended=Boolean(alias&&!roleText);
   byId('activation').hidden=Boolean(roleText)||suspended;
   if(suspended){
    byId('page-title').textContent='Tài khoản đang tạm ngừng';
-   byId('intro-text').textContent='Liên hệ Admin IDS để kiểm tra quyền truy cập.';
+   byId('intro-text').textContent='Liên hệ Admin Root để kiểm tra quyền truy cập.';
    byId('account-text').textContent='Tên đăng nhập: '+alias+' · Email liên kết: '+session.email;
    byId('help').hidden=true;
   }
-  if(roleForPath&&!allowed(roleForPath)&&roleText){
+  if(roleForPath&&!canUsePage&&roleText){
     byId('account-text').append(document.createTextNode(' Tài khoản này chưa có quyền mở '+roles[roleForPath]+'. '));
     const link=document.createElement('a');link.href=paths[role];link.textContent='Mở trang '+roleText;byId('account-text').append(link);
-  }else if(role==='admin'){
-    const link=document.createElement('a');link.href='/accounts';link.textContent='Quản lý tài khoản nhân sự';byId('account-text').append(document.createTextNode(' '),link);
   }
   for(const card of document.querySelectorAll('[data-role]')){
    const key=card.dataset.role;const action=card.querySelector('a');
    const caption=card.querySelector('.alias-tag');
+   if(roleText&&!allowed(key)){card.hidden=true;continue;}
+   if(role==='root'&&key==='supervisor'){card.hidden=true;continue;}
+   if(role==='root'&&key==='director')card.querySelector('h2').textContent='Giám sát và Giám đốc';
    if(role===key&&alias)caption.textContent='Tài khoản của bạn: '+alias;else caption.hidden=true;
-   if(allowed(key)){action.href=paths[key];action.textContent='Mở trang '+roles[key];card.classList.add('active');}
-   else{const blocked=document.createElement('span');blocked.className='blocked';blocked.textContent=suspended?'Đã ngừng truy cập':roleText?'Chưa được cấp quyền':'Chờ kích hoạt tài khoản';action.replaceWith(blocked);}
+   if(allowed(key)){action.href=paths[key];action.textContent=key==='root'?'Quản lý tài khoản':role==='root'&&key==='director'?'Mở báo cáo và duyệt điểm':'Mở trang '+roles[key];card.classList.add('active');}
+   else{card.hidden=true;}
   }
   if(roleText)byId('help').hidden=true;
  }catch{
@@ -94,7 +100,7 @@ byId('activate-form').addEventListener('submit',async event=>{
  try{
   const result=await fetch('/api/activate',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:name,code})});
   const data=await result.json().catch(()=>({}));
-  if(!result.ok||!data.ok||!Object.hasOwn(paths,data.role))throw Error(typeof data.error==='string'?data.error:'Chưa kích hoạt được tài khoản. Kiểm tra lại tên đăng nhập và mã do Admin cấp.');
+  if(!result.ok||!data.ok||!Object.hasOwn(paths,data.role))throw Error(typeof data.error==='string'?data.error:'Chưa kích hoạt được tài khoản. Kiểm tra lại tên đăng nhập và mã do Admin Root cấp.');
   msg.textContent='Đã kích hoạt. Đang mở trang làm việc…';location.replace(paths[data.role]);
  }catch(err){msg.className='error';msg.textContent=err.message||'Chưa kết nối được máy chủ. Thử lại sau.';button.disabled=false;}
  finally{byId('activation-code').value='';}

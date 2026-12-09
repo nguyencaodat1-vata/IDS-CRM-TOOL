@@ -1,10 +1,14 @@
 import { z } from 'zod';
 
-const roles = ['sale', 'director', 'admin'] as const;
-type Role = typeof roles[number];
+const assignableRoles = ['sale', 'saleadmin', 'director', 'supervisor'] as const;
+const assignedRoleSchema = z.enum(assignableRoles);
+const rootUsername = 'adminroot';
+const formerOwnerUsername = 'admin01';
+type AssignedRole = typeof assignableRoles[number];
+export type Role = AssignedRole | 'root';
 type Identity = { id: string; email: string };
 export type Session = { username: string; authenticated: boolean; role: Role | null; email: string; rep: string };
-type Grant = { role: Role; rep: string; active: boolean; userId?: string };
+type Grant = { role: string; rep: string; active: boolean; userId?: string };
 type GrantRow = { id: string; data: string; version: number };
 type CrmRow = { id: string; kind: string; data: Record<string, any>; version: number };
 
@@ -15,7 +19,7 @@ const conflict = () => new AccessError(409, 'Quyền đã thay đổi hoặc mã
 const changes = (result: D1Result) => result.meta.changes === 1;
 const accountInput = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
-  role: z.enum(roles),
+  role: assignedRoleSchema,
   rep: z.string().trim().max(40),
   active: z.boolean(),
   version: z.number().int().min(0)
@@ -27,16 +31,58 @@ function identity(req: Request): Identity | null {
   return id && email ? { id, email } : null;
 }
 
+// A stored ordinary grant can never confer owner authority, even if imported
+// from an older database or edited outside the CRM.
+function assignedRole(stored: string): AssignedRole | null {
+  const parsed = assignedRoleSchema.safeParse(stored === 'admin' ? 'saleadmin' : stored);
+  return parsed.success ? parsed.data : null;
+}
+
+function requireRoot(actor: Session) {
+  if (actor.role !== 'root') throw new AccessError(403,'Chỉ Admin Root được quản lý tài khoản.');
+}
+
 function presentation(row: GrantRow) {
   const grant: Grant = JSON.parse(row.data);
-  return { email: row.id, role: grant.role, rep: grant.rep, active: grant.active,
+  return { email: row.id, role: assignedRole(grant.role), rep: grant.rep, active: grant.active,
     bound: Boolean(grant.userId), version: row.version };
+}
+
+async function migrateRoles(db: D1Database) {
+  const marker = "kind='role_schema' AND id='account_roles_v2'";
+  if (await db.prepare('SELECT 1 FROM crm_records WHERE '+marker).first()) return;
+  // D1 batches commit atomically. Guard each operation inside the batch as
+  // concurrent first requests may both observe an absent migration marker.
+  const pending = 'NOT EXISTS (SELECT 1 FROM crm_records WHERE '+marker+')';
+  const batch = [
+    // Preserve any prior ordinary account that happened to use a newly reserved
+    // username. Codes include the username in their digest, so they must be reissued.
+    db.prepare(`UPDATE crm_records SET id='legacy-'||lower(hex(randomblob(12))),
+      data=json_remove(data,'$.claimDigest','$.expiresAt'),version=version+1
+      WHERE kind='role_named' AND (id='adminroot'
+        OR (id='saleadmin01' AND json_extract(data,'$.role') NOT IN ('admin','saleadmin'))
+        OR (id='giamdoc01' AND json_extract(data,'$.role')<>'director')) AND ${pending}`),
+    // The old bootstrap record belonged to the owner. The new operational
+    // account must never inherit its identity, email or activation credential.
+    db.prepare("DELETE FROM crm_records WHERE kind='role_named' AND id='admin01' AND "+pending),
+    db.prepare(`UPDATE crm_records SET data=json_set(data,'$.role','saleadmin'),version=version+1
+      WHERE kind IN ('role_named','role_grant') AND json_extract(data,'$.role')='admin' AND ${pending}`),
+    db.prepare(`UPDATE crm_records SET data=json_set(data,'$.role','supervisor'),version=version+1
+      WHERE kind='role_named' AND id='giamsat01' AND json_extract(data,'$.role')='director' AND ${pending}`)
+  ];
+  for (const [username,role] of [[rootUsername,'root'],['saleadmin01','saleadmin'],['giamdoc01','director'],['giamsat01','supervisor']]) {
+    batch.push(db.prepare(`INSERT OR IGNORE INTO crm_records(kind,id,data,version)
+      SELECT 'role_named',?,?,1 WHERE ${pending}`).bind(username,JSON.stringify({role,rep:'',active:true})));
+  }
+  batch.push(db.prepare("INSERT OR IGNORE INTO crm_records(kind,id,data,version) VALUES('role_schema','account_roles_v2','{}',1)"));
+  await db.batch(batch);
 }
 
 export async function resolveSession(req: Request, db: D1Database, ownerEmail: string): Promise<Session> {
   const user = identity(req);
   const session: Session = {username:'',authenticated: Boolean(user), email: user?.email ?? '', role: null, rep: ''};
   if (!user) return session;
+  await migrateRoles(db);
 
   // Persist the bootstrap identity as well. Reusing a previously granted email
   // with a different signed-in identity must never transfer an existing grant.
@@ -50,21 +96,22 @@ export async function resolveSession(req: Request, db: D1Database, ownerEmail: s
       bootstrap = await readOwner();
     }
     if (bootstrap?.userId === user.id) {
-      const named = await db.prepare("SELECT json_extract(data,'$.userId') AS userId FROM crm_records WHERE kind='role_named' AND id='admin01'").first<{userId:string|null}>();
+      const named = await db.prepare("SELECT json_extract(data,'$.userId') AS userId FROM crm_records WHERE kind='role_named' AND id=?").bind(rootUsername).first<{userId:string|null}>();
       if (named && named.userId !== user.id) {
-        await db.prepare("UPDATE crm_records SET data=json_set(data,'$.userId',?),version=version+1 WHERE kind='role_named' AND id='admin01' AND COALESCE(json_extract(data,'$.userId'),'')<>?")
-          .bind(user.id,user.id).run();
+        await db.prepare("UPDATE crm_records SET data=json_set(data,'$.userId',?),version=version+1 WHERE kind='role_named' AND id=? AND COALESCE(json_extract(data,'$.userId'),'')<>?")
+          .bind(user.id,rootUsername,user.id).run();
       }
-      return {...session,username:'admin01',role:'admin'};
+      return {...session,username:rootUsername,role:'root'};
     }
     if (user.email === ownerEmail) return session;
   }
 
-  const named = await db.prepare("SELECT id,data,version FROM crm_records WHERE kind='role_named' AND id<>'admin01' AND json_extract(data,'$.userId')=? LIMIT 1")
-    .bind(user.id).first<GrantRow>();
+  const named = await db.prepare("SELECT id,data,version FROM crm_records WHERE kind='role_named' AND id NOT IN (?,?) AND json_extract(data,'$.userId')=? LIMIT 1")
+    .bind(rootUsername,formerOwnerUsername,user.id).first<GrantRow>();
   if (named) {
     const grant: Grant = JSON.parse(named.data);
-    return {...session,username:named.id,role:grant.active ? grant.role : null,rep:grant.active && grant.role === 'sale' ? grant.rep : ''};
+    const role = grant.active ? assignedRole(grant.role) : null;
+    return {...session,username:named.id,role,rep:role === 'sale' ? grant.rep : ''};
   }
   const bound = await db.prepare("SELECT id,data,version FROM crm_records WHERE kind='role_grant' AND json_extract(data,'$.userId')=? LIMIT 1")
     .bind(user.id).first<GrantRow>();
@@ -72,7 +119,7 @@ export async function resolveSession(req: Request, db: D1Database, ownerEmail: s
     .bind(user.email).first<GrantRow>();
   if (!row) return session;
   let grant: Grant = JSON.parse(row.data);
-  if (!grant.active || (grant.userId && grant.userId !== user.id)) return session;
+  if (!grant.active || !assignedRole(grant.role) || (grant.userId && grant.userId !== user.id)) return session;
   if (!grant.userId) {
     // Both the version and unbound checks participate in the write, so revocation
     // and two simultaneous first logins cannot overwrite one another.
@@ -84,7 +131,8 @@ export async function resolveSession(req: Request, db: D1Database, ownerEmail: s
     grant = JSON.parse(row.data);
     if (!grant.active || grant.userId !== user.id) return session;
   }
-  return {...session, role:grant.role, rep:grant.role === 'sale' ? grant.rep : ''};
+  const role = assignedRole(grant.role);
+  return {...session, role, rep:role === 'sale' ? grant.rep : ''};
 }
 
 export async function listAccounts(db: D1Database, ownerEmail:string, sales:Record<string,string>) {
@@ -94,12 +142,13 @@ export async function listAccounts(db: D1Database, ownerEmail:string, sales:Reco
   const {results: dynamic} = await db.prepare("SELECT DISTINCT json_extract(data,'$.rep') AS rep FROM crm_records WHERE kind='customer'").all<{rep:string}>();
   const codes = new Set([...Object.keys(sales),...dynamic.map(item=>item.rep),...accounts.map(item=>item.rep)].filter(Boolean));
   return {accounts:[
-    ...(ownerEmail ? [{email:ownerEmail,role:'admin',rep:'',active:true,bound:Boolean(bootstrap),version:0,bootstrap:true}] : []),
+    ...(ownerEmail ? [{email:ownerEmail,role:'root',rep:'',active:true,bound:Boolean(bootstrap),version:0,bootstrap:true}] : []),
     ...accounts
   ],reps:[...codes].sort().map(code=>({code,name:sales[code] || code}))};
 }
 
 export async function saveAccount(req: Request, db: D1Database, actor: Session, ownerEmail: string, validRep: (v:string)=>boolean) {
+  requireRoot(actor);
   const input = accountInput.parse(await req.json());
   const rep = input.role === 'sale' ? input.rep : '';
   const userId = identity(req)!.id;
@@ -146,7 +195,7 @@ export function saleState(base: readonly unknown[][], rows: CrmRow[], rep: strin
 
 const usernameSchema = z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9_-]{2,39}$/);
 const namedAction = z.discriminatedUnion('action', [
-  z.object({action:z.literal('save'),username:usernameSchema,version:z.number().int().min(0),role:z.enum(roles),rep:z.string().trim().max(40),active:z.boolean()}),
+  z.object({action:z.literal('save'),username:usernameSchema,version:z.number().int().min(0),role:assignedRoleSchema,rep:z.string().trim().max(40),active:z.boolean()}),
   z.object({action:z.literal('issue'),username:usernameSchema,version:z.number().int().positive()}),
   z.object({action:z.literal('reset'),username:usernameSchema,version:z.number().int().positive()})
 ]);
@@ -157,6 +206,7 @@ const otherActiveRep = (kind:'role_named'|'role_grant') => `NOT EXISTS (
   AND json_extract(data,'$.role')='sale' AND json_extract(data,'$.rep')=? AND json_extract(data,'$.active')=1)`;
 
 export async function ensureUsernames(db: D1Database, sales:Record<string,string>) {
+  await migrateRoles(db);
   // Remember each seeded rep separately from its editable current assignment.
   // Newly configured reps take the next free name, even when their code sorts
   // before an existing rep, or an administrator has reassigned an older name.
@@ -170,10 +220,7 @@ export async function ensureUsernames(db: D1Database, sales:Record<string,string
     const number = Number(match[1]);
     return Number.isSafeInteger(number) && number < 1000000 ? Math.max(max,number) : max;
   },0);
-  const pending = [
-    {username:'admin01',role:'admin',rep:''},
-    {username:'giamsat01',role:'director',rep:''}
-  ].filter(account=>!existing.has(account.username));
+  const pending: {username:string;role:AssignedRole;rep:string}[] = [];
   for (const rep of Object.keys(sales).sort()) {
     if (knownReps.has(rep)) continue;
     let username;
@@ -188,8 +235,9 @@ export async function ensureUsernames(db: D1Database, sales:Record<string,string
 
 function showNamed(row: GrantRow) {
   const d: NamedGrant=JSON.parse(row.data);
-  return {username:row.id,role:d.role,rep:d.rep,active:d.active,bound:!!d.userId,
-    version:row.version,bootstrap:row.id==='admin01',expiresAt:d.expiresAt ?? null};
+  const bootstrap = row.id === rootUsername;
+  return {username:row.id,role:bootstrap ? 'root' : assignedRole(d.role),rep:d.rep,active:d.active,bound:!!d.userId,
+    version:row.version,bootstrap,expiresAt:d.expiresAt ?? null};
 }
 
 export async function listUsernames(db:D1Database,sales:Record<string,string>) {
@@ -210,8 +258,9 @@ function newCode() {
   return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('').toUpperCase().match(/.{4}/g)!.join('-');
 }
 export async function editUsername(req:Request,db:D1Database,actor:Session,validRep:(v:string)=>boolean) {
+  requireRoot(actor);
   const input = namedAction.parse(await req.json());
-  if (input.username === 'admin01' || input.username === actor.username) throw new AccessError(403,'Không thể sửa tài khoản chủ hệ thống hoặc tài khoản đang sử dụng.');
+  if ([rootUsername,formerOwnerUsername,actor.username].includes(input.username)) throw new AccessError(403,'Tên tài khoản này được dành cho chủ hệ thống.');
   const user = identity(req)!;
   if (input.action === 'issue') {
     const code = newCode();
@@ -251,18 +300,20 @@ export async function activateUsername(req:Request,db:D1Database,session:Session
   const {username,code} = z.object({username:usernameSchema,code:z.string().trim().min(1).max(96)}).parse(await req.json());
   const user=identity(req)!;
   const invalid = () => new AccessError(403,'Tên tài khoản hoặc mã kích hoạt chưa đúng, đã hết hạn hoặc đã sử dụng.');
-  if (username==='admin01' || user.email===ownerEmail) throw invalid();
-  if (session.role || session.username) throw new AccessError(409,'Danh tính đăng nhập đã được liên kết. Liên hệ Admin nếu cần đổi tài khoản.');
+  if ([rootUsername,formerOwnerUsername].includes(username) || user.email===ownerEmail) throw invalid();
+  if (session.role || session.username) throw new AccessError(409,'Danh tính đăng nhập đã được liên kết. Liên hệ Admin Root nếu cần đổi tài khoản.');
   const result=await db.prepare(`UPDATE crm_records SET
     data=json_remove(json_patch(data,?),'$.claimDigest','$.expiresAt'),version=version+1
-    WHERE kind='role_named' AND id=? AND json_extract(data,'$.claimDigest')=?
+    WHERE kind='role_named' AND id=? AND json_extract(data,'$.role') IN ('sale','saleadmin','director','supervisor')
+    AND json_extract(data,'$.claimDigest')=?
     AND json_extract(data,'$.expiresAt')>? AND json_extract(data,'$.active')=1
     AND json_extract(data,'$.userId') IS NULL AND NOT EXISTS (
       SELECT 1 FROM crm_records WHERE (kind IN ('role_named','role_grant','role_owner') AND json_extract(data,'$.userId')=?)
         OR (kind='role_grant' AND id=?))`)
     .bind(JSON.stringify({userId:user.id,boundEmail:user.email}),username,await codeDigest(username,code),new Date().toISOString(),user.id,user.email).run();
   if (!changes(result)) throw invalid();
-  const bound=await db.prepare("SELECT json_extract(data,'$.role') AS role FROM crm_records WHERE kind='role_named' AND id=? AND json_extract(data,'$.userId')=?").bind(username,user.id).first<{role:Role}>();
-  if (!bound) throw invalid();
-  return {ok:true,username,role:bound.role};
+  const bound=await db.prepare("SELECT json_extract(data,'$.role') AS role FROM crm_records WHERE kind='role_named' AND id=? AND json_extract(data,'$.userId')=?").bind(username,user.id).first<{role:string}>();
+  const role = bound && assignedRole(bound.role);
+  if (!role) throw invalid();
+  return {ok:true,username,role};
 }

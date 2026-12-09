@@ -1,4 +1,4 @@
-let records=[],isAdmin=false,liveReady=false,month='';
+let records=[],isAdmin=false,liveReady=false,stateFailed=false,month='';
 let adminTab='customer',adminSearch='',adminPageNo=0;
 let careTab='care',repFilter='all',kindFilter='all',textFilter='';
 let stream=null,captured=null,formSession=0;
@@ -30,7 +30,7 @@ const careRows=()=>group('care').sort((a,b)=>b.data.at.localeCompare(a.data.at))
 const action=(key,label,id='',primary=false)=>!adminWorkspace && (key==='new-care'||key==='new-proposal') ? '' : '<button type="button" data-action="'+safe(key)+'" data-id="'+safe(id)+'" class="'+(primary?'act':'')+'">'+safe(label)+'</button>';
 const linkBtn=(hash,text)=>'<a class="back-bod" href="'+hash+'">'+safe(text)+'</a>';
 const noRows=text=>'<p class="hint">'+safe(text)+'</p>';
-const emptyState=()=>liveReady?'Chưa có hoạt động được ghi trên website.':'Đang chờ dữ liệu từ máy chủ.';
+const emptyState=()=>liveReady?'Chưa có hoạt động được ghi trên website.':stateFailed?'Chưa tải được dữ liệu.':'Đang chờ dữ liệu từ máy chủ.';
 function mergeBase(kind,base){
  const map=new Map(base.map(r=>[r.id,r]));
  for(const r of group(kind))map.set(r.id,r);
@@ -120,8 +120,145 @@ function customerCare(id){
 }
 function selection(items,selected){return items.map(v=>{const [k,n]=Array.isArray(v)?v:[v,v];return '<option value="'+safe(k)+'" '+(k===selected?'selected':'')+'>'+safe(n)+'</option>'}).join('')}
 function tabs(items,active,scope){return '<div class="tabs">'+items.map(([k,n])=>'<button data-tab="'+k+'" data-scope="'+scope+'" aria-pressed="'+(active===k)+'">'+safe(n)+'</button>').join('')+'</div>'}
+const roleNames={root:'Admin Root',saleadmin:'Sale Admin',director:'Giám đốc',supervisor:'Giám sát',sale:'Sale'};
+let canReviewProposals=false, workspaceRole='', proposalStatus='all', proposalRep='all', proposalQuery='', proposalPageNo=0, proposalFiles=null;
+const proposalSize=12, photoLimit=6;
+const isPending=r=>r.data.status===statuses[0];
+const evidence=d=>Array.isArray(d.photos)?d.photos.filter(p=>p&&p.id):[];
+function proposalImage(id,photo){return '/api/proposals/'+encodeURIComponent(id)+'/photos/'+encodeURIComponent(photo.id)}
+function proposalBadge(status){
+ const key=status===statuses[1]?'approved':status===statuses[2]?'rejected':'pending';
+ return '<span class="proposal-status '+key+'">'+safe(status||statuses[0])+'</span>';
+}
+function auditLine(label,actor){
+ if(!actor?.at)return '';
+ return '<li><b>'+safe(label)+'</b><span>'+[actor.by,roleNames[actor.role],stamp(actor.at)].filter(Boolean).map(safe).join(' · ')+'</span></li>';
+}
+function gallery(r){
+ const photos=evidence(r.data);
+ if(!photos.length)return '<p class="proposal-no-photo">Hồ sơ chưa có ảnh điểm kinh doanh.</p>';
+ return '<div class="proposal-gallery">'+photos.map((p,i)=>{
+  const url=proposalImage(r.id,p);
+  return '<figure><a href="'+url+'" target="_blank" rel="noopener" aria-label="Mở ảnh '+(i+1)+' của '+safe(r.data.name)+' ở kích thước đầy đủ"><img src="'+url+'" loading="lazy" alt="Ảnh '+(i+1)+' của '+safe(r.data.name)+'"></a><figcaption>Ảnh '+(i+1)+(p.by?' · '+safe(p.by):'')+(p.at?'<br>'+safe(stamp(p.at)):'')+'</figcaption></figure>';
+ }).join('')+'</div>';
+}
+function proposalFilters(){
+ const rows=group('proposal').filter(r=>(proposalRep==='all'||r.data.rep===proposalRep)&&matches([r.data.name,r.data.area,r.data.rep,repName(r.data.rep),r.data.contact].join(' '),proposalQuery));
+ return rows.sort((a,b)=>Number(isPending(b))-Number(isPending(a))||String(b.data.created?.at||'').localeCompare(String(a.data.created?.at||''))||a.data.name.localeCompare(b.data.name,'vi'));
+}
+function proposalPage(){
+ if(!liveReady||!canReviewProposals){$('care').innerHTML=noRows(liveReady?'Tài khoản hiện tại chưa có quyền duyệt đề xuất.':stateFailed?'Chưa tải được đề xuất mở điểm.':'Đang tải đề xuất mở điểm…');return}
+ $('care').innerHTML='<div class="bar"><div><p class="eyebrow">'+safe(roleNames[workspaceRole])+'</p><h1>Duyệt đề xuất mở điểm</h1><p class="sub">Xem thông tin và ảnh cửa hàng trước khi ghi nhận quyết định.</p></div></div><section class="box" id="proposalQueue"></section>';
+ mountProposalQueue();
+}
+function mountProposalQueue(){
+ $('proposalQueue').innerHTML='<div class="tools proposal-tools"><label>Tìm điểm kinh doanh<input type="search" id="proposalSearch" placeholder="Tên điểm, địa chỉ hoặc người liên hệ" value="'+safe(proposalQuery)+'"></label><label>Sale phụ trách<select id="proposalRep">'+selection([['all','Tất cả Sale'],...repOptions()],proposalRep)+'</select></label>'+(adminWorkspace&&isAdmin?action('new-proposal','Thêm đề xuất','',true):'')+'</div><div class="proposal-filters" id="proposalStatuses" aria-label="Lọc theo trạng thái"></div><div id="proposalRows"></div>';
+ $('proposalSearch').oninput=e=>{proposalQuery=e.target.value;proposalPageNo=0;renderProposals()};
+ $('proposalRep').onchange=e=>{proposalRep=e.target.value;proposalPageNo=0;renderProposals()};
+ renderProposals();
+}
+function renderProposals(){
+ const rows=proposalFilters(), visible=rows.filter(r=>proposalStatus==='all'||r.data.status===proposalStatus);
+ $('proposalStatuses').innerHTML=[['all','Tất cả'],...statuses.map(s=>[s,s])].map(([k,label])=>'<button type="button" data-proposal-status="'+safe(k)+'" aria-pressed="'+(proposalStatus===k)+'">'+safe(label)+' <span>'+rows.filter(r=>k==='all'||r.data.status===k).length+'</span></button>').join('');
+ const pages=Math.max(1,Math.ceil(visible.length/proposalSize));
+ proposalPageNo=Math.min(proposalPageNo,pages-1);
+ const start=proposalPageNo*proposalSize;
+ $('proposalRows').innerHTML=visible.length?'<ul class="proposal-list">'+visible.slice(start,start+proposalSize).map(r=>{
+  const d=r.data,photos=evidence(d);
+  const thumb=photos.length?'<img loading="lazy" alt="" src="'+proposalImage(r.id,photos[0])+'">':'<span>Chưa có ảnh</span>';
+  return '<li><div class="proposal-thumb">'+thumb+'</div><div class="proposal-info">'+proposalBadge(d.status)+'<h3>'+safe(d.name)+'</h3><p>'+safe(d.area)+'</p><p class="proposal-byline">'+safe([d.rep,repName(d.rep)].filter(Boolean).join(' · '))+' · '+photos.length+' ảnh</p></div>'+action('view-proposal',isPending(r)&&canReviewProposals?'Xem và duyệt':'Xem hồ sơ',r.id)+'</li>';
+ }).join('')+'</ul>'+(pages>1?'<div class="pager"><span>Trang '+(proposalPageNo+1)+' / '+pages+'</span><div><button data-proposal-page="-1" '+(!start?'disabled':'')+'>Trước</button><button data-proposal-page="1" '+(proposalPageNo+1>=pages?'disabled':'')+'>Sau</button></div></div>':''):'<p class="proposal-empty">'+(group('proposal').length?'Không có đề xuất phù hợp với bộ lọc.':'Chưa có đề xuất mở điểm.')+'</p>';
+}
+function proposalFileFields(){
+ return '<div class="wide proposal-picker"><h3>Ảnh điểm kinh doanh</h3><label for="proposalImages">Chọn ảnh hoặc chụp ảnh cửa hàng</label><input id="proposalImages" type="file" accept="image/*" multiple><p class="hint" id="photoHint"></p><div id="photoDrafts"></div><p id="photoPickStatus" role="status"></p></div>';
+}
+function clearProposalFiles(){
+ const selection=proposalFiles;proposalFiles=null;
+ if(selection)selection.items.forEach(item=>URL.revokeObjectURL(item.url));
+}
+async function prepareProposalPhoto(file){
+ const [blob]=await window.IDSProposalPhotos.prepare([file],1);
+ return {blob,url:URL.createObjectURL(blob)};
+}
+function mountProposalFiles(existing){
+ clearProposalFiles();
+ const state={items:[],limit:photoLimit-existing,busy:false};
+ proposalFiles=state;const input=$('proposalImages'),status=$('photoPickStatus'),drafts=$('photoDrafts');
+ function paint(){
+  input.disabled=state.busy||state.items.length>=state.limit;
+  $('photoHint').textContent=existing+' ảnh đã lưu · '+state.items.length+' ảnh mới · tối đa '+photoLimit+' ảnh mỗi đề xuất.';
+  drafts.innerHTML=state.items.map((p,i)=>'<div><img alt="Ảnh mới '+(i+1)+'" src="'+p.url+'"><button type="button" data-remove-photo="'+i+'" '+(state.busy?'disabled':'')+' aria-label="Bỏ ảnh mới '+(i+1)+'">Bỏ ảnh</button></div>').join('');
+ }
+ drafts.onclick=e=>{
+  const b=e.target.closest('[data-remove-photo]');if(!b||state.busy)return;
+  const [item]=state.items.splice(Number(b.dataset.removePhoto),1);if(item)URL.revokeObjectURL(item.url);status.textContent='';paint();
+ };
+ input.onchange=async()=>{
+  const files=Array.from(input.files);input.value='';status.textContent='';
+  if(files.length+state.items.length>state.limit){status.textContent='Có thể thêm tối đa '+(state.limit-state.items.length)+' ảnh nữa. Vui lòng chọn lại.';return}
+  state.busy=true;paint();status.textContent='Đang chuẩn bị ảnh…';
+  try{
+   for(const f of files){
+    const item=await prepareProposalPhoto(f);
+    if(proposalFiles!==state){URL.revokeObjectURL(item.url);return}state.items.push(item);
+   }
+   status.textContent='Ảnh đã sẵn sàng để lưu.';
+  }catch(err){status.textContent=err.message}
+  finally{state.busy=false;if(proposalFiles===state)paint()}
+ };paint();
+}
+function upsertProposal(row){records=records.filter(r=>r.kind!=='proposal'||r.id!==row.id);records.push(row)}
+function proposalDecision(r){
+ const d=r.data;
+ if(!isPending(r)){
+  return '<section class="proposal-block"><h3>Kết quả xét duyệt</h3>'+proposalBadge(d.status)+(d.review?.note?'<p>'+safe(d.review.note)+'</p>':'')+'</section>';
+ }
+ if(!canReviewProposals)return '';
+ return '<section class="proposal-block"><h3>Quyết định xét duyệt</h3><label class="proposal-note">Nhận xét xét duyệt<textarea maxlength="3000" id="reviewNote" placeholder="Ghi rõ lý do nếu từ chối"></textarea></label><div class="proposal-actions">'+action('review-reject','Từ chối đề xuất',r.id)+action('review-approve','Duyệt mở điểm',r.id,true)+'</div></section>';
+}
+function viewProposal(id){
+ const r=saved('proposal',id);if(!r||!liveReady)return;
+ const d=r.data,canEdit=isAdmin&&adminWorkspace&&isPending(r),dialog=$('editor');
+ const audit=[auditLine('Tạo đề xuất',d.created),auditLine('Cập nhật hồ sơ',d.updated),auditLine('Xét duyệt',d.review)].filter(Boolean);
+ const actions=(canEdit?action('edit-proposal','Chỉnh sửa thông tin',r.id):'')+(isAdmin&&isPending(r)&&evidence(d).length<photoLimit?action('append-photo','Bổ sung ảnh',r.id):'');
+ dialog.innerHTML='<div class="proposal-detail"><div class="form-head"><div>'+proposalBadge(d.status)+'<h2 id="editor-title">'+safe(d.name)+'</h2></div><button type="button" data-close>Đóng</button></div><div class="proposal-content"><dl><dt>Địa chỉ / khu vực</dt><dd>'+safe(d.area)+'</dd><dt>Sale phụ trách</dt><dd>'+safe([d.rep,repName(d.rep)].filter(Boolean).join(' · '))+'</dd><dt>Người / số liên hệ</dt><dd>'+safe(d.contact||'Chưa ghi nhận')+'</dd></dl><section class="proposal-block"><h3>Lý do đề xuất</h3><p>'+safe(d.reason)+'</p></section><section class="proposal-block"><h3>Ảnh điểm kinh doanh ('+evidence(d).length+')</h3>'+gallery(r)+(actions?'<div class="proposal-actions">'+actions+'</div>':'')+'</section>'+proposalDecision(r)+(audit.length?'<section class="proposal-block"><h3>Lịch sử hồ sơ</h3><ul class="proposal-audit">'+audit.join('')+'</ul></section>':'')+'<p id="formError" class="form-error" role="alert"></p></div></div>';
+ if(!dialog.open)dialog.showModal();
+}
+async function submitDecision(id,status){
+ const r=saved('proposal',id);if(!r||!canReviewProposals||!isPending(r))return;
+ const note=$('reviewNote').value.trim();
+ if(status===statuses[2]&&!note){formError('Nhập lý do từ chối để Sale có thể theo dõi.');$('reviewNote').focus();return}
+ const panel=$('editor');if(panel.dataset.sending)return;
+ if(!window.confirm((status===statuses[1]?'Duyệt mở điểm ':'Từ chối mở điểm ')+r.data.name+'?'))return;
+ panel.dataset.sending='yes';const buttons=[...panel.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);formError('');
+ try{
+  const result=await api('/api/proposals/'+encodeURIComponent(id)+'/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:r.version,status,note})});
+  upsertProposal(result.row);panel.close();dashboard();route();syncMessage(status+' · '+r.data.name+'.');
+ }catch(err){showProposalError(err,id)}
+ finally{delete panel.dataset.sending;buttons.forEach(b=>b.disabled=false)}
+}
+function showProposalError(err,id){
+ formError(err.message);
+ if(err.status===409&&$('formError'))$('formError').insertAdjacentHTML('beforeend',' '+action('refresh-proposal','Tải lại hồ sơ',id));
+}
+function appendProposalPhotos(id){
+ const r=saved('proposal',id);if(!r||!isAdmin||!isPending(r)||evidence(r.data).length>=photoLimit)return;
+ const form=editorShell('Bổ sung ảnh · '+r.data.name,proposalFileFields(),'Lưu ảnh');
+ mountProposalFiles(evidence(r.data).length);
+ form.onsubmit=async e=>{
+  e.preventDefault();const state=proposalFiles;if(!state||state.busy){formError('Chờ ảnh chuẩn bị xong trước khi lưu.');return}
+  if(!state.items.length){formError('Chọn ít nhất một ảnh để bổ sung.');return}
+  if(form.dataset.sending)return;form.dataset.sending='yes';const submit=$('submitRecord');submit.disabled=true;formError('');
+  const body=new FormData();body.set('version',String(r.version));for(const p of state.items)body.append('photo',p.blob,'diem-kinh-doanh.jpg');
+  try{
+   const result=await api('/api/proposals/'+encodeURIComponent(r.id)+'/photos',{method:'POST',body});
+   upsertProposal(result.row);clearProposalFiles();dashboard();route();viewProposal(id);syncMessage('Đã bổ sung ảnh điểm kinh doanh.');
+  }catch(err){showProposalError(err,id)}finally{delete form.dataset.sending;submit.disabled=false}
+ };
+}
+
 function carePage(){
- $('care').innerHTML='<div class="bar"><div><p class="eyebrow">Giám đốc</p><h1>Chăm sóc khách hàng</h1></div><div class="actions">'+action('new-proposal','Đề xuất mở điểm')+action('new-care','Ghi hoạt động','',true)+'</div></div>'+tabs([['care','Nhật ký'],['legacy','Liên hệ trong hồ sơ CRM'],['proposal','Đề xuất mở điểm']],careTab,'care')+'<section class="box"><div class="tools"><input id="careSearch" aria-label="Tìm tên hoặc mã khách" placeholder="Tìm tên hoặc mã khách" value="'+safe(textFilter)+'"><div class="filters"><label>Sale <select id="careRep">'+selection([['all','Tất cả'],...repOptions()],repFilter)+'</select></label>'+(careTab==='care'?'<label>Hoạt động <select id="careType">'+selection([['all','Tất cả'],...kinds],kindFilter)+'</select></label>':'')+'</div></div><div id="careList"></div></section>';
+ $('care').innerHTML='<div class="bar"><div><p class="eyebrow">'+safe(roleNames[workspaceRole]||'Báo cáo')+'</p><h1>Chăm sóc khách hàng</h1></div><div class="actions">'+action('new-proposal','Đề xuất mở điểm')+action('new-care','Ghi hoạt động','',true)+'</div></div>'+tabs([['care','Nhật ký'],['legacy','Liên hệ trong hồ sơ CRM']],careTab,'care')+'<section class="box"><div class="tools"><input id="careSearch" aria-label="Tìm tên hoặc mã khách" placeholder="Tìm tên hoặc mã khách" value="'+safe(textFilter)+'"><div class="filters"><label>Sale <select id="careRep">'+selection([['all','Tất cả'],...repOptions()],repFilter)+'</select></label>'+(careTab==='care'?'<label>Hoạt động <select id="careType">'+selection([['all','Tất cả'],...kinds],kindFilter)+'</select></label>':'')+'</div></div><div id="careList"></div></section>';
  $('careSearch').oninput=e=>{textFilter=e.target.value;renderCareList()};$('careRep').onchange=e=>{repFilter=e.target.value;renderCareList()};if($('careType'))$('careType').onchange=e=>{kindFilter=e.target.value;renderCareList()};renderCareList();
 }
 function renderCareList(){
@@ -129,9 +266,6 @@ function renderCareList(){
  if(careTab==='legacy'){
   const rows=directory.filter(r=>(r[7]||r[11])&&(repFilter==='all'||r[2]===repFilter)&&matches(r[0]+' '+r[1],textFilter));
   body='<p>'+rows.length+' hồ sơ có liên hệ</p><div class="entries">'+rows.map(legacy).join('')+'</div>';
- }else if(careTab==='proposal'){
-  const rows=group('proposal').filter(r=>(repFilter==='all'||r.data.rep===repFilter)&&matches(r.data.name+' '+r.data.area,textFilter));
-  body='<p>'+rows.length+' đề xuất</p>'+rows.map(r=>'<article class="entry"><strong>'+safe(r.data.name)+'</strong><span class="tag">'+safe(r.data.status)+'</span><p>'+safe(r.data.area)+' · '+safe(repName(r.data.rep))+'</p><p>'+safe(r.data.reason)+'</p>'+field('Liên hệ',r.data.contact||'—')+'</article>').join('');
  }else{
   const rows=careRows().filter(r=>(repFilter==='all'||r.data.rep===repFilter)&&(kindFilter==='all'||r.data.type===kindFilter)&&matches(r.data.code+' '+nameOf(r.data.code),textFilter));
   body=kpis(rows)+'<div class="entries">'+(rows.map(r=>entry(r)).join('')||noRows('Chưa có hoạt động phù hợp.'))+'</div>';
@@ -145,8 +279,11 @@ function renderCareList(){
 }
 function adminRecords(){switch(adminTab){case 'customer':return customerRecords();case 'investment':return investments();case 'pco':return pcoRecords();case 'care':return careRows();default:return group(adminTab)}}
 function adminPage(){
- if(!liveReady||!isAdmin){$('admin').innerHTML=noRows(liveReady?'Trang này dành cho quản trị viên.':'Đang chờ dữ liệu quản trị.');return}
- $('admin').innerHTML='<div class="bar"><div><p class="eyebrow">Admin</p><h1>Quản trị dữ liệu</h1></div></div>'+tabs(Object.entries(labels),adminTab,'admin')+'<section class="box"><div class="tools"><input id="adminSearch" aria-label="Tìm trong danh mục" placeholder="Tìm theo mã, tên hoặc Sale" value="'+safe(adminSearch)+'"><div class="actions">'+(adminTab==='customer'?action('import','Nhập CSV')+' ':'')+action('new-'+adminTab,'Thêm '+labels[adminTab].toLowerCase(),'',true)+'</div></div><div id="adminTable"></div></section>';
+ if(!liveReady||!isAdmin){$('admin').innerHTML=noRows(liveReady?'Trang này dành cho Sale Admin và Admin Root.':stateFailed?'Chưa tải được dữ liệu quản trị.':'Đang chờ dữ liệu quản trị.');return}
+ if(adminTab==='proposal'){
+  $('admin').innerHTML='<div class="bar"><div><p class="eyebrow">'+safe(roleNames[workspaceRole])+'</p><h1>Đề xuất mở điểm</h1><p class="sub">Quản lý hồ sơ mở điểm và bổ sung ảnh cửa hàng.</p></div></div>'+tabs(Object.entries(labels),adminTab,'admin')+'<section class="box" id="proposalQueue"></section>';mountProposalQueue();return;
+ }
+ $('admin').innerHTML='<div class="bar"><div><p class="eyebrow">'+safe(roleNames[workspaceRole])+'</p><h1>Quản trị dữ liệu</h1></div></div>'+tabs(Object.entries(labels),adminTab,'admin')+'<section class="box"><div class="tools"><input id="adminSearch" aria-label="Tìm trong danh mục" placeholder="Tìm theo mã, tên hoặc Sale" value="'+safe(adminSearch)+'"><div class="actions">'+(adminTab==='customer'?action('import','Nhập CSV')+' ':'')+action('new-'+adminTab,'Thêm '+labels[adminTab].toLowerCase(),'',true)+'</div></div><div id="adminTable"></div></section>';
  $('adminSearch').oninput=e=>{adminSearch=e.target.value;adminPageNo=0;adminList()};adminList();
 }
 function adminList(){
@@ -212,13 +349,14 @@ function wireCamera(){
 const numberKeys=new Set(['contacts','target','actual','liters','garages','points','parts','amount','monthly','months','elapsed']);
 function editorShell(title,fields,cta='Lưu'){
  $('editor').innerHTML='<form id="recordForm"><div class="form-head"><h2 id="editor-title">'+safe(title)+'</h2><button type="button" data-close aria-label="Đóng">Đóng</button></div><div class="form-grid">'+fields+'</div><p class="form-error" role="alert" id="formError"></p><div class="form-actions"><button type="button" data-close>Hủy</button><button class="act" id="submitRecord">'+safe(cta)+'</button></div></form>';
- $('editor').showModal();return $('recordForm');
+ if(!$('editor').open)$('editor').showModal();return $('recordForm');
 }
 function editRecord(kind,id,create,preset){
  if(!liveReady){syncMessage('Chưa tải được dữ liệu. Hãy tải lại để tiếp tục.',true);return}
  if(!adminWorkspace||!isAdmin)return;
  const list=kind==='customer'?customerRecords():kind==='pco'?pcoRecords():kind==='investment'?investments():group(kind);
  const r=create?null:list.find(x=>x.id===id);if(!create&&!r)return;
+ if(kind==='proposal'&&r&&!isPending(r))return;
  const d=r?.data||{},version=r?.version||0;
  const recordId=create?crypto.randomUUID():id;
  const customerId=d.code||preset||'';
@@ -231,13 +369,14 @@ function editRecord(kind,id,create,preset){
  const time=new Date(when.getTime()+7*3600000).toISOString().slice(0,16);
  fields=customerPicker(customerId,!!r||!!preset)+repPicker(defaultRep)+selectField('type','Hoạt động',kinds,d.type||kinds[0],r?'disabled':'')+input('at','Thời điểm (giờ Việt Nam)',time,'datetime-local','required')+cameraPanel(d)+area('summary','Nội dung trao đổi và kết quả',d.summary,true)+input('next','Việc tiếp theo',d.next)+input('due','Hạn theo dõi',d.due,'date')+selectField('done','Tiến độ việc tiếp theo',[['false','Đang theo dõi'],['true','Đã xong']],String(d.done||false));break;
  }
- case 'proposal':fields=input('name','Tên điểm đề xuất',d.name,'text','required')+input('area','Địa chỉ / khu vực',d.area,'text','required')+repPicker(d.rep)+input('contact','Người / số liên hệ',d.contact)+area('reason','Lý do đề xuất và nhu cầu của điểm',d.reason,true)+(adminWorkspace&&isAdmin?selectField('status','Trạng thái xét duyệt',statuses,d.status||statuses[0]):'');break;
+ case 'proposal':fields=input('name','Tên điểm đề xuất',d.name,'text','required')+input('area','Địa chỉ / khu vực',d.area,'text','required')+repPicker(d.rep)+input('contact','Người / số liên hệ',d.contact)+area('reason','Lý do đề xuất và nhu cầu của điểm',d.reason,true)+(create?proposalFileFields():'');break;
  case 'pco':fields=input('month','Tháng báo cáo',d.month||month||localDay().slice(0,7),'month','required')+input('name','Tên dòng báo cáo',d.name,'text','required')+input('groupName','Tên nhóm (nếu có)',d.groupName,'text','maxlength="180"')+selectField('isGroupTotal','Loại dòng',[['false','Nhân viên'],['true','Tổng nhóm']],String(d.isGroupTotal||false))+qty('liters','Chỉ tiêu sản lượng (L)',d.liters)+qty('actual','Sản lượng đạt (L)',d.actual)+qty('garages','Chỉ tiêu gara',d.garages)+qty('points','Gara đạt',d.points)+qty('parts','Phụ tùng (chiếc)',d.parts);break;
  case 'investment':
  matrix=JSON.parse(JSON.stringify(d.matrix||{}));
  fields=customerPicker(customerId,!!r)+input('start','Ngày bắt đầu',d.start,'date','required')+input('end','Ngày kết thúc',d.end,'date','required')+input('asOf','Ngày chốt báo cáo',d.asOf||localDay(),'date','required')+qty('amount','Đầu tư (đồng)',d.amount)+qty('monthly','Cam kết mỗi tháng (L)',d.monthly,'required')+qty('months','Số tháng hợp đồng',d.months,'required')+qty('elapsed','Số tháng đến kỳ',d.elapsed??0,'required')+'<div class="wide"><h3>Sản lượng theo nhóm (L)</h3><div class="tools"><label>Năm <input id="matrixYear" type="number" min="1900" max="2200" value="'+(Object.keys(matrix).sort().at(-1)||localDay().slice(0,4))+'"></label><button type="button" id="openYear">Mở bảng năm</button></div><div id="matrixEdit" class="matrix-edit"></div></div>';break;
  }
  const form=editorShell((create?'Thêm ':'Chỉnh sửa ')+labels[kind].toLowerCase(),fields);
+ if(kind==='proposal'&&create)mountProposalFiles(0);
  if(kind==='care'){
   const toggle=()=>{const visit=form.elements.type.value==='Ghé thăm';$('cameraArea').hidden=!visit;form.elements.at.readOnly=visit;if(!visit)stopCamera()};
   toggle();form.elements.type.onchange=toggle;
@@ -261,7 +400,10 @@ function editRecord(kind,id,create,preset){
   let key=recordId;
   if(kind==='customer'){key=data.code;delete data.code}
   if(kind==='investment'){data.matrix=matrix;key=data.code}
-  if(kind==='proposal')data.status=data.status||'Chờ xem xét';
+  if(kind==='proposal'){
+   if(proposalFiles?.busy){formError('Chờ ảnh chuẩn bị xong trước khi lưu.');return}
+   data.status=statuses[0];
+  }
   if(kind==='pco'){
    data.isGroupTotal=data.isGroupTotal==='true';data.groupName=data.groupName.trim();
    if(data.isGroupTotal&&!data.groupName){formError('Nhập tên nhóm cho dòng tổng nhóm.');return}
@@ -276,27 +418,32 @@ function editRecord(kind,id,create,preset){
   try{
    const payload={id:key,kind,version,create,data};let options;
    if(kind==='care'&&captured){const fd=new FormData();fd.set('record',JSON.stringify(payload));fd.set('photo',captured,'visit.jpg');options={method:'POST',body:fd}}
-   else options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)};
+   else if(kind==='proposal'&&create&&proposalFiles?.items.length){
+    const fd=new FormData();fd.set('record',JSON.stringify(payload));for(const p of proposalFiles.items)fd.append('photo',p.blob,'diem-kinh-doanh.jpg');options={method:'POST',body:fd};
+   }else options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)};
    const result=await api('/api/save',options);
    records=records.filter(r=>r.kind!==kind||r.id!==key);records.push(result.row);
    if(kind==='pco'){month=data.month;dsr=data.isGroupTotal?'group:'+data.groupName:key}
    if(kind==='care'){careTab='care';kindFilter='all';repFilter='all';textFilter=''}
-   if(kind==='proposal'){careTab='proposal';repFilter='all';textFilter=''}
+   if(kind==='proposal'){proposalStatus='all';proposalRep='all';proposalQuery='';proposalPageNo=0;clearProposalFiles()}
    if(kind===adminTab){adminSearch=kind==='customer'?key:'';adminPageNo=0}
    $('editor').close();updateDirectory();dashboard();route();syncMessage('Đã lưu '+labels[kind].toLowerCase()+'.');
-  }catch(error){formError(error.message)}
+  }catch(error){if(kind==='proposal'&&!create)showProposalError(error,key);else formError(error.message)}
   finally{sending=false;if($('submitRecord'))$('submitRecord').disabled=false}
  };
 }
 async function api(url,opts={}){
  let res;try{res=await fetch(url,{...opts,cache:'no-store'})}catch{throw Error('Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')}
  let result;try{result=await res.json()}catch{throw Error('Phiên đăng nhập hoặc kết nối đã gián đoạn. Vui lòng tải lại trang.')}
- if(!res.ok)throw Error(result.error||'Không thể lưu dữ liệu.');return result;
+ if(!res.ok){const error=Error(result.error||'Chưa hoàn tất yêu cầu.');error.status=res.status;throw error}return result;
 }
 function syncMessage(message,retry=false){$('sync').innerHTML=safe(message)+(retry?' '+action('reload','Tải lại dữ liệu'):'')}
 async function loadState(){
- try{const result=await api('/api/state');records=result.rows;isAdmin=result.admin;liveReady=true;$('sessionRole').textContent=[result.username,isAdmin?'Admin':'Giám đốc'].filter(Boolean).join(' · ');$('sessionEmail').textContent=result.email||'';$('navAdmin').hidden=adminWorkspace||!isAdmin;updateDirectory();dashboard();route();syncMessage('')}
- catch(error){liveReady=false;syncMessage(error.message,true)}
+ try{
+  const result=await api('/api/state');records=result.rows;isAdmin=result.admin;workspaceRole=result.role;canReviewProposals=!!result.canReview;liveReady=true;stateFailed=false;
+  if(typeof syncWorkspaceNavigation==='function')syncWorkspaceNavigation(result);
+  updateDirectory();dashboard();route();syncMessage('');
+ }catch(error){liveReady=false;stateFailed=true;isAdmin=false;canReviewProposals=false;records=[];route();syncMessage(error.message,true)}
 }
 function parseCsv(text){
  const raw=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n');const sep=raw.split('\n')[0].includes(';')?';':',';
@@ -321,16 +468,23 @@ function importCustomers(){
  records.push(...rows.map(r=>({...r,kind:'customer',version:1})));$('editor').close();updateDirectory();dashboard();adminPage();syncMessage('Đã nhập '+rows.length+' khách hàng.');
  }catch(err){formError(err.message)}finally{if($('submitRecord'))$('submitRecord').disabled=false}};
 }
-$('editor').addEventListener('close',stopCamera);
+$('editor').addEventListener('close',()=>{stopCamera();if(!$('editor').open)clearProposalFiles()});
+$('editor').addEventListener('cancel',e=>{if($('editor').dataset.sending||$('recordForm')?.dataset.sending)e.preventDefault()});
 document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;
- if(t.hasAttribute('data-close')){$('editor').close();return}
+ if(t.hasAttribute('data-close')){if(!$('editor').dataset.sending&&!$('recordForm')?.dataset.sending)$('editor').close();return}
+ if(t.dataset.proposalStatus){proposalStatus=t.dataset.proposalStatus;proposalPageNo=0;renderProposals();return}
+ if(t.dataset.proposalPage){proposalPageNo+=Number(t.dataset.proposalPage);renderProposals();return}
  if(t.dataset.scope==='admin'&&adminWorkspace){navigate('#data/'+t.dataset.tab);return}
  if(t.dataset.scope==='care'){careTab=t.dataset.tab;carePage();return}
  if(t.dataset.page){adminPageNo+=Number(t.dataset.page);adminList();return}
  const a=t.dataset.action;if(!a)return;
  if(a==='open-care'){repFilter=t.dataset.id||'all';textFilter='';careTab='care';kindFilter='all';navigate('#care')}
- else if(a==='open-proposals'){repFilter=t.dataset.id||'all';careTab='proposal';textFilter='';navigate('#care')}
+ else if(a==='open-proposals'){proposalRep=t.dataset.id||'all';proposalQuery='';proposalStatus=statuses[0];proposalPageNo=0;navigate('#proposals')}
+ else if(a==='view-proposal')viewProposal(t.dataset.id);
+ else if(a==='review-reject'||a==='review-approve')submitDecision(t.dataset.id,a==='review-approve'?statuses[1]:statuses[2]);
+ else if(a==='append-photo')appendProposalPhotos(t.dataset.id);
+ else if(a==='refresh-proposal'){const id=t.dataset.id;loadState().then(()=>{if(liveReady)viewProposal(id)})}
  else if(a==='reload')loadState();else if(a==='import')importCustomers();
  else if(a.startsWith('new-'))editRecord(a.slice(4),'',true,t.dataset.id);else if(a.startsWith('edit-'))editRecord(a.slice(5),t.dataset.id,false);
 });
